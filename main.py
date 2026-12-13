@@ -1,10 +1,11 @@
+import json
 import os
 import random
 import smtplib
 import sqlite3
 import ssl
 import time
-import json
+import urllib.error
 import urllib.request
 from datetime import datetime
 from email.message import EmailMessage
@@ -35,6 +36,8 @@ OWNER_SECURITY_EMAIL = "anandajana8487@gmail.com"
 SMTP_HOST = os.getenv("SMTP_HOST", "smtp.gmail.com").strip()
 SMTP_EMAIL = os.getenv("SMTP_EMAIL", OWNER_SECURITY_EMAIL).strip()
 SMTP_APP_PASSWORD = os.getenv("SMTP_APP_PASSWORD", "").replace(" ", "").strip()
+RESEND_API_KEY = os.getenv("RESEND_API_KEY", "").strip()
+RESEND_FROM_EMAIL = os.getenv("RESEND_FROM_EMAIL", "onboarding@resend.dev").strip()
 
 DEFAULT_IMAGE = "https://commons.wikimedia.org/wiki/Special:FilePath/Labeo_rohita.JPG?width=250"
 
@@ -212,36 +215,79 @@ class VerifyAndUpdateCredentialsRequest(BaseModel):
     new_password: str
 
 
-def send_otp_email(recipient_email: str, otp_code: str) -> bool:
+def send_via_resend_api(recipient_email: str, otp_code: str) -> None:
+    api_key = os.getenv("RESEND_API_KEY", RESEND_API_KEY).strip()
+    from_addr = os.getenv("RESEND_FROM_EMAIL", RESEND_FROM_EMAIL).strip() or "onboarding@resend.dev"
+
+    payload = {
+        "from": from_addr,
+        "to": [recipient_email],
+        "subject": f"🐟 Fish Shop Security Verification Code: {otp_code}",
+        "text": (
+            f"আপনার তাজা মাছের দোকানের Owner Login / Security ৬ সংখ্যার কোড হলো:\n\n"
+            f"{otp_code}\n\n"
+            f"এই কোডটি ৫ মিনিট পর্যন্ত কার্যকর থাকবে।"
+        ),
+    }
+
+    req = urllib.request.Request(
+        "https://api.resend.com/emails",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+            "User-Agent": "FishShopAPI/1.0",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        if resp.status not in (200, 201, 202):
+            raise RuntimeError(f"Resend API status {resp.status}")
+
+
+def send_otp_email(recipient_email: str, otp_code: str) -> str:
+    resend_key = os.getenv("RESEND_API_KEY", RESEND_API_KEY).strip()
+    if resend_key:
+        send_via_resend_api(recipient_email, otp_code)
+        return "resend"
+
     clean_pass = os.getenv("SMTP_APP_PASSWORD", SMTP_APP_PASSWORD).replace(" ", "").strip()
     sender_email = os.getenv("SMTP_EMAIL", SMTP_EMAIL).strip() or OWNER_SECURITY_EMAIL
 
     if not sender_email or not clean_pass:
         print(f"\n[DEV MODE OTP] Email: {recipient_email} | 6-Digit OTP Code: {otp_code}\n")
-        return False
+        return "dev"
 
     msg = EmailMessage()
     msg["Subject"] = f"🐟 Fish Shop Security Verification Code: {otp_code}"
     msg["From"] = sender_email
     msg["To"] = recipient_email
     msg.set_content(
-        f"আপনার তাজা মাছের দোকানের Owner Login / Security ৬ সংখ্যার কোড হলো:\n\n"
+        f"আপনার তাজা মাছের দোকানের Owner Username ও Password পরিবর্তনের জন্য ৬ সংখ্যার সিকিউরিটি কোড হলো:\n\n"
         f"{otp_code}\n\n"
         f"এই কোডটি ৫ মিনিট পর্যন্ত কার্যকর থাকবে। আপনি এই অনুরোধ না করে থাকলে ইমেইলটি উপেক্ষা করুন।"
     )
 
-    try:
-        context = ssl.create_default_context()
-        with smtplib.SMTP_SSL(SMTP_HOST, 465, context=context, timeout=15) as server:
-            server.login(sender_email, clean_pass)
-            server.send_message(msg)
-        return True
-    except Exception:
-        with smtplib.SMTP(SMTP_HOST, 587, timeout=15) as server:
-            server.starttls()
-            server.login(sender_email, clean_pass)
-            server.send_message(msg)
-        return True
+    context = ssl.create_default_context()
+    last_err = None
+    for port, use_ssl in [(587, False), (465, True)]:
+        try:
+            if use_ssl:
+                with smtplib.SMTP_SSL(SMTP_HOST, port, context=context, timeout=12) as server:
+                    server.login(sender_email, clean_pass)
+                    server.send_message(msg)
+            else:
+                with smtplib.SMTP(SMTP_HOST, port, timeout=12) as server:
+                    server.ehlo()
+                    server.starttls(context=context)
+                    server.ehlo()
+                    server.login(sender_email, clean_pass)
+                    server.send_message(msg)
+            return "smtp"
+        except Exception as exc:
+            last_err = exc
+
+    raise RuntimeError(f"{last_err}")
 
 
 def verify_and_consume_otp(otp_code: str) -> None:
@@ -260,7 +306,7 @@ def verify_and_consume_otp(otp_code: str) -> None:
         raise HTTPException(status_code=400, detail="কোডের মেয়াদ শেষ হয়ে গেছে। আবার নতুন কোড পাঠান।")
 
     if record["code"] != code:
-        raise HTTPException(status_code=400, detail="❌ ভুল ৬ সংখ্যার কোড! Gmail দেখে সঠিক কোড দিন।")
+        raise HTTPException(status_code=400, detail="❌ ভুল ৬ সংখ্যার কোড! সঠিক কোড দিন।")
 
     OTP_STORE.pop(target_email, None)
 
@@ -345,18 +391,26 @@ def send_owner_otp(data: SendOtpRequest):
     }
 
     try:
-        sent_via_smtp = send_otp_email(target_email, otp_code)
+        delivery_mode = send_otp_email(target_email, otp_code)
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"ইমেইল পাঠানো যায়নি: {str(e)}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"ইমেইল পাঠানো যায়নি: {str(e)} (হোস্টিংয়ে SMTP ব্লক থাকলে RESEND_API_KEY সেট করুন)",
+        )
 
-    if sent_via_smtp:
+    if delivery_mode == "resend":
+        return {
+            "status": "sent",
+            "message": f"✅ {target_email} ঠিকানায় ৬ সংখ্যার কোড পাঠানো হয়েছে! আপনার Gmail ইনবক্স বা স্প্যাম ফোল্ডার দেখুন।",
+        }
+    if delivery_mode == "smtp":
         return {
             "status": "sent",
             "message": f"✅ {target_email} ঠিকানায় ৬ সংখ্যার কোড পাঠানো হয়েছে! আপনার Gmail ইনবক্স বা স্প্যাম ফোল্ডার দেখুন।",
         }
     return {
         "status": "dev_sent",
-        "message": f"✅ {target_email}-এর জন্য OTP তৈরি হয়েছে! Render-এ SMTP_APP_PASSWORD সেট করলে সরাসরি Gmail-এ যাবে।",
+        "message": f"✅ {target_email}-এর জন্য OTP তৈরি হয়েছে! লাইভ ইমেইলে পেতে RESEND_API_KEY সেট করুন।",
     }
 
 
