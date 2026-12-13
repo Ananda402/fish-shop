@@ -12,6 +12,21 @@
             box-sizing: border-box;
         }
 
+        html.menu-locked,
+        body.menu-locked {
+            overflow: hidden !important;
+            overscroll-behavior: none !important;
+            height: 100% !important;
+        }
+
+        body.menu-locked {
+            position: fixed !important;
+            left: 0 !important;
+            right: 0 !important;
+            width: 100% !important;
+            touch-action: none;
+        }
+
         body {
             font-family: 'Hind Siliguri', 'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif;
             background-color: #070b14;
@@ -579,10 +594,12 @@
         .side-menu-backdrop {
             position: fixed;
             inset: 0;
-            background: rgba(2, 6, 23, 0.65);
+            background: rgba(2, 6, 23, 0.68);
             backdrop-filter: blur(4px);
             display: none;
             z-index: 1100;
+            overscroll-behavior: contain;
+            touch-action: none;
         }
 
         .side-menu-backdrop.show {
@@ -595,7 +612,10 @@
             left: -280px;
             width: 260px;
             max-width: 80vw;
-            height: 100%;
+            height: 100dvh;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            touch-action: pan-y;
             background: #0f172a;
             border-right: 1px solid rgba(148, 163, 184, 0.18);
             box-shadow: 4px 0 28px rgba(0, 0, 0, 0.55);
@@ -692,6 +712,7 @@
             justify-content: center;
             padding: 16px;
             z-index: 1000;
+            overscroll-behavior: contain;
         }
 
         .modal-backdrop.show {
@@ -1286,6 +1307,56 @@
     let lastSnapshot = "";
     let isLoginModalPushed = false;
     let isSideMenuPushed = false;
+    let savedScrollY = 0;
+
+    function lockPageScroll(lock) {
+        const htmlEl = document.documentElement;
+        const bodyEl = document.body;
+
+        if (lock) {
+            if (bodyEl.classList.contains("menu-locked")) return;
+            savedScrollY = window.scrollY || window.pageYOffset || 0;
+            htmlEl.classList.add("menu-locked");
+            bodyEl.classList.add("menu-locked");
+            bodyEl.style.top = `-${savedScrollY}px`;
+        } else {
+            if (!bodyEl.classList.contains("menu-locked")) return;
+            htmlEl.classList.remove("menu-locked");
+            bodyEl.classList.remove("menu-locked");
+            bodyEl.style.top = "";
+            window.scrollTo(0, savedScrollY);
+        }
+    }
+
+    function attachMenuScrollGuards() {
+        const backdrop = document.getElementById("side-menu-backdrop");
+        const drawer = document.getElementById("side-menu-drawer");
+
+        if (backdrop) {
+            backdrop.addEventListener("wheel", (e) => {
+                e.preventDefault();
+            }, { passive: false });
+            backdrop.addEventListener("touchmove", (e) => {
+                e.preventDefault();
+            }, { passive: false });
+        }
+
+        if (drawer) {
+            drawer.addEventListener("wheel", (e) => {
+                const el = drawer;
+                if (el.scrollHeight <= el.clientHeight) {
+                    e.preventDefault();
+                }
+            }, { passive: false });
+
+            drawer.addEventListener("touchmove", (e) => {
+                const el = drawer;
+                if (el.scrollHeight <= el.clientHeight) {
+                    e.preventDefault();
+                }
+            }, { passive: false });
+        }
+    }
 
     function maskEmailId(email) {
         if (!email || !email.includes("@")) return email || "";
@@ -1388,6 +1459,7 @@
     }
 
     function navigateToAppRoute(mode, subview = "dashboard", historyAction = "push") {
+        lockPageScroll(false);
         const isLoggedIn = sessionStorage.getItem(AUTH_KEY) === "true";
         const effectiveMode = (isLoggedIn && mode === "owner") ? "owner" : "customer";
         const effectiveSubview = effectiveMode === "owner" ? (subview || "dashboard") : "dashboard";
@@ -1427,6 +1499,7 @@
             isSideMenuPushed = false;
             document.getElementById("side-menu-backdrop").classList.remove("show");
             sideDrawer.classList.remove("open");
+            lockPageScroll(false);
             return;
         }
 
@@ -1445,6 +1518,7 @@
     });
 
     function openSideMenu() {
+        lockPageScroll(true);
         document.getElementById("side-menu-backdrop").classList.add("show");
         document.getElementById("side-menu-drawer").classList.add("open");
         if (!isSideMenuPushed) {
@@ -1457,6 +1531,7 @@
     function closeSideMenu(fromUserAction = true) {
         document.getElementById("side-menu-backdrop").classList.remove("show");
         document.getElementById("side-menu-drawer").classList.remove("open");
+        lockPageScroll(false);
         if (fromUserAction && isSideMenuPushed) {
             isSideMenuPushed = false;
             history.back();
@@ -1520,6 +1595,7 @@
     function openMenuRoute(subview) {
         document.getElementById("side-menu-backdrop").classList.remove("show");
         document.getElementById("side-menu-drawer").classList.remove("open");
+        lockPageScroll(false);
         if (isSideMenuPushed) {
             isSideMenuPushed = false;
             navigateToAppRoute("owner", subview, "replace");
@@ -1556,9 +1632,14 @@
                 return;
             }
             msgEl.style.color = "#4ade80";
-            msgEl.textContent = `✅ ${maskedEmail} ইমেইলে ৬ সংখ্যার কোড পাঠানো হয়েছে।`;
+            msgEl.textContent = data.message || `✅ ${maskedEmail} ইমেইলে ৬ সংখ্যার কোড পাঠানো হয়েছে।`;
             const targetOtpInput = document.getElementById(isForgot ? "forgot-otp-input" : "setting-otp");
-            if (targetOtpInput) targetOtpInput.focus();
+            if (targetOtpInput) {
+                if (data.otp_code) {
+                    targetOtpInput.value = data.otp_code;
+                }
+                targetOtpInput.focus();
+            }
         } catch (err) {
             msgEl.style.color = "#f87171";
             msgEl.textContent = "❌ সার্ভারের সাথে কানেক্ট করা যাচ্ছে না।";
@@ -1788,6 +1869,7 @@
     }
 
     function renderPageMode(mode, subview = "dashboard") {
+        lockPageScroll(false);
         const isLoggedIn = sessionStorage.getItem(AUTH_KEY) === "true";
         const showOwnerOnly = isLoggedIn && mode === "owner";
 
@@ -1924,7 +2006,6 @@
             return;
         }
 
-        // Preserve valid existing selection or initialize default to 0
         const nextQuantities = {};
         fishes.forEach(f => {
             const prev = parseFloat(selectedQuantities[f.name]) || 0;
@@ -2262,9 +2343,9 @@
     }
 
     applyMaskedEmailDisplays();
+    attachMenuScrollGuards();
     initDev3Motion();
 
-    // Initialize browser history stack cleanly on page load
     (function initHistoryNavigation() {
         const isLoggedIn = sessionStorage.getItem(AUTH_KEY) === "true";
         const savedView = sessionStorage.getItem(VIEW_KEY) || "customer";
