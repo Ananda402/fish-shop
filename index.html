@@ -700,7 +700,7 @@
 
         .modal-card {
             width: 100%;
-            max-width: 370px;
+            max-width: 380px;
             background: #0f172a;
             border: 1px solid rgba(148, 163, 184, 0.22);
             border-radius: 16px;
@@ -718,6 +718,41 @@
 
         .modal-field {
             margin-top: 10px;
+        }
+
+        .forgot-row {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 6px;
+        }
+
+        .forgot-link-btn {
+            background: none;
+            border: none;
+            color: #38bdf8;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            padding: 2px 4px;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+
+        .forgot-link-btn:hover {
+            color: #7dd3fc;
+        }
+
+        .forgot-box {
+            display: none;
+            margin-top: 10px;
+            background: rgba(2, 6, 23, 0.65);
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            border-radius: 12px;
+            padding: 12px;
+        }
+
+        .forgot-box.show {
+            display: block;
         }
 
         .modal-actions {
@@ -757,6 +792,15 @@
             min-height: 18px;
             margin-top: 8px;
             text-align: center;
+            line-height: 1.35;
+        }
+
+        .login-status-msg {
+            font-size: 13px;
+            font-weight: 700;
+            margin-top: 8px;
+            text-align: center;
+            line-height: 1.35;
         }
 
         /* Owner Only Page */
@@ -832,12 +876,12 @@
 
         .send-otp-btn {
             min-height: 44px;
-            padding: 10px 16px;
+            padding: 10px 14px;
             background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
             color: #ffffff;
             border: none;
             border-radius: 10px;
-            font-size: 14px;
+            font-size: 13px;
             font-weight: 700;
             cursor: pointer;
             white-space: nowrap;
@@ -1128,7 +1172,7 @@
                     <label for="setting-email">ধাপ ১: ভেরিফিকেশন ইমেইল (Security Email)</label>
                     <div class="email-row">
                         <input type="email" id="setting-email" class="locked-email-input" value="anandajana8487@gmail.com" readonly>
-                        <button type="button" class="send-otp-btn" id="send-otp-btn" onclick="sendSecurityOtp()">📨 Send 6-Digit Code</button>
+                        <button type="button" class="send-otp-btn" id="send-otp-btn" onclick="sendSecurityOtp('settings')">📨 Send 6-Digit Code</button>
                     </div>
                     <div id="otp-send-msg" style="margin-top:8px; font-weight:bold; font-size:13px;"></div>
                 </div>
@@ -1175,27 +1219,57 @@
     </div>
 </aside>
 
-<!-- Owner Username & Password Login Modal -->
+<!-- Owner Username & Password Login Modal (with Forgot 6-Digit Code Login) -->
 <div class="modal-backdrop" id="owner-login-modal">
     <div class="modal-card">
         <h3>🔑 Owner Login</h3>
-        <p style="color:#94a3b8; font-size:13px; margin:0 0 8px; text-align:center;">Username এবং Password দিয়ে Owner Page-এ যান</p>
-        <div class="modal-field">
-            <label for="owner-username-input">Username</label>
-            <input type="text" id="owner-username-input" autocomplete="username" placeholder="Username লিখুন" onkeydown="if(event.key==='Enter') document.getElementById('owner-password-input').focus()">
-        </div>
-        <div class="modal-field">
-            <label for="owner-password-input">Password</label>
-            <div class="password-wrapper">
-                <input type="password" id="owner-password-input" autocomplete="current-password" placeholder="Password লিখুন" onkeydown="if(event.key==='Enter') submitOwnerLogin()">
-                <button type="button" class="toggle-password-btn" id="toggle-login-password-btn" aria-label="Show or hide password" onclick="togglePasswordVisibility('owner-password-input', 'toggle-login-password-btn')">👁️</button>
+        <p id="login-subtitle" style="color:#94a3b8; font-size:13px; margin:0 0 8px; text-align:center;">Username এবং Password দিয়ে Owner Page-এ যান</p>
+
+        <!-- Standard Username/Password Form -->
+        <div id="standard-login-form">
+            <div class="modal-field">
+                <label for="owner-username-input">Username</label>
+                <input type="text" id="owner-username-input" autocomplete="username" placeholder="Username লিখুন" onkeydown="if(event.key==='Enter') document.getElementById('owner-password-input').focus()">
+            </div>
+            <div class="modal-field">
+                <label for="owner-password-input">Password</label>
+                <div class="password-wrapper">
+                    <input type="password" id="owner-password-input" autocomplete="current-password" placeholder="Password লিখুন" onkeydown="if(event.key==='Enter') submitOwnerLogin()">
+                    <button type="button" class="toggle-password-btn" id="toggle-login-password-btn" aria-label="Show or hide password" onclick="togglePasswordVisibility('owner-password-input', 'toggle-login-password-btn')">👁️</button>
+                </div>
+            </div>
+            <div class="forgot-row">
+                <button type="button" class="forgot-link-btn" id="open-forgot-btn" onclick="toggleForgotLoginBox(true)">Forgot?</button>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="modal-btn-cancel" onclick="closeOwnerLoginModal()">বাতিল</button>
+                <button type="button" class="modal-btn-primary" id="modal-login-btn" onclick="submitOwnerLogin()">Login</button>
             </div>
         </div>
-        <div class="login-error" id="login-error"></div>
-        <div class="modal-actions">
-            <button type="button" class="modal-btn-cancel" onclick="closeOwnerLoginModal()">বাতিল</button>
-            <button type="button" class="modal-btn-primary" id="modal-login-btn" onclick="submitOwnerLogin()">Login</button>
+
+        <!-- Forgot 6-Digit Code Login Form -->
+        <div class="forgot-box" id="forgot-login-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <span style="font-size:13px; font-weight:700; color:#38bdf8;">📧 6-Digit Code Login</span>
+                <button type="button" class="forgot-link-btn" onclick="toggleForgotLoginBox(false)">← Login</button>
+            </div>
+            <label for="forgot-email-input">ইমেইল (Security Email)</label>
+            <div class="email-row">
+                <input type="email" id="forgot-email-input" class="locked-email-input" value="anandajana8487@gmail.com" readonly>
+                <button type="button" class="send-otp-btn" id="forgot-send-otp-btn" onclick="sendSecurityOtp('forgot')">📨 Send Code</button>
+            </div>
+            <div class="modal-field">
+                <label for="forgot-otp-input">৬ সংখ্যার কোড দিন</label>
+                <input type="text" id="forgot-otp-input" class="otp-input" maxlength="6" inputmode="numeric" placeholder="------" onkeydown="if(event.key==='Enter') verifyOtpAndLogin()">
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="modal-btn-cancel" onclick="closeOwnerLoginModal()">বাতিল</button>
+                <button type="button" class="modal-btn-primary" id="forgot-verify-login-btn" onclick="verifyOtpAndLogin()">Verify Code & Login</button>
+            </div>
         </div>
+
+        <div class="login-error" id="login-error"></div>
+        <div class="login-status-msg" id="login-status-msg"></div>
     </div>
 </div>
 
@@ -1429,9 +1503,15 @@
         }
     }
 
-    async function sendSecurityOtp() {
-        const btn = document.getElementById("send-otp-btn");
-        const msgEl = document.getElementById("otp-send-msg");
+    async function sendSecurityOtp(context = "settings") {
+        const isForgot = context === "forgot";
+        const btn = document.getElementById(isForgot ? "forgot-send-otp-btn" : "send-otp-btn");
+        const msgEl = document.getElementById(isForgot ? "login-status-msg" : "otp-send-msg");
+        const errEl = document.getElementById("login-error");
+
+        if (isForgot && errEl) {
+            errEl.textContent = "";
+        }
 
         btn.disabled = true;
         btn.textContent = "পাঠানো হচ্ছে...";
@@ -1450,14 +1530,92 @@
                 return;
             }
             msgEl.style.color = "#4ade80";
-            msgEl.textContent = data.message;
-            document.getElementById("setting-otp").focus();
+            msgEl.textContent = data.message || `✅ ${OWNER_SECURITY_EMAIL} ইমেইলে ৬ সংখ্যার কোড পাঠানো হয়েছে।`;
+            const targetOtpInput = document.getElementById(isForgot ? "forgot-otp-input" : "setting-otp");
+            if (targetOtpInput) targetOtpInput.focus();
         } catch (err) {
             msgEl.style.color = "#f87171";
             msgEl.textContent = "❌ সার্ভারের সাথে কানেক্ট করা যাচ্ছে না।";
         } finally {
             btn.disabled = false;
-            btn.textContent = "📨 Send 6-Digit Code";
+            btn.textContent = isForgot ? "📨 Send Code" : "📨 Send 6-Digit Code";
+        }
+    }
+
+    function toggleForgotLoginBox(showForgot) {
+        const stdForm = document.getElementById("standard-login-form");
+        const forgotBox = document.getElementById("forgot-login-box");
+        const subtitle = document.getElementById("login-subtitle");
+        const errEl = document.getElementById("login-error");
+        const statusEl = document.getElementById("login-status-msg");
+
+        errEl.textContent = "";
+        statusEl.textContent = "";
+
+        if (showForgot) {
+            stdForm.style.display = "none";
+            forgotBox.classList.add("show");
+            subtitle.textContent = `${OWNER_SECURITY_EMAIL} ইমেইলে ৬ সংখ্যার কোড পাঠিয়ে লগইন করুন`;
+            document.getElementById("forgot-email-input").value = OWNER_SECURITY_EMAIL;
+            document.getElementById("forgot-otp-input").value = "";
+            setTimeout(() => document.getElementById("forgot-otp-input").focus(), 60);
+        } else {
+            forgotBox.classList.remove("show");
+            stdForm.style.display = "block";
+            subtitle.textContent = "Username এবং Password দিয়ে Owner Page-এ যান";
+            setTimeout(() => document.getElementById("owner-username-input").focus(), 60);
+        }
+    }
+
+    async function verifyOtpAndLogin() {
+        const otpVal = document.getElementById("forgot-otp-input").value.trim();
+        const errEl = document.getElementById("login-error");
+        const statusEl = document.getElementById("login-status-msg");
+        const btn = document.getElementById("forgot-verify-login-btn");
+
+        errEl.textContent = "";
+        statusEl.textContent = "";
+
+        if (!otpVal || otpVal.length !== 6) {
+            errEl.textContent = "❌ অনুগ্রহ করে ইমেইলে আসা ৬ সংখ্যার কোড দিন।";
+            return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = "ভেরিফাই হচ্ছে...";
+
+        try {
+            const res = await fetch(`${API_URL}/owner/verify-otp-login`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    email: OWNER_SECURITY_EMAIL,
+                    otp_code: otpVal
+                })
+            });
+            const data = await res.json();
+
+            if (!res.ok) {
+                errEl.textContent = "❌ " + (data.detail || "ভুল বা মেয়াদোত্তীর্ণ ৬ সংখ্যার কোড!");
+                return;
+            }
+
+            sessionStorage.setItem(AUTH_KEY, "true");
+            document.getElementById("forgot-otp-input").value = "";
+            resetPasswordField("owner-password-input", "toggle-login-password-btn");
+            document.getElementById("owner-login-modal").classList.remove("show");
+
+            if (isLoginModalPushed) {
+                isLoginModalPushed = false;
+                navigateToAppRoute("owner", "dashboard", "replace");
+            } else {
+                navigateToAppRoute("owner", "dashboard", "push");
+            }
+        } catch (err) {
+            errEl.textContent = "❌ সার্ভারের সাথে কানেক্ট করা যাচ্ছে না।";
+        } finally {
+            btn.disabled = false;
+            btn.textContent = "Verify Code & Login";
         }
     }
 
@@ -1509,6 +1667,9 @@
 
     function openOwnerLoginModal() {
         document.getElementById("login-error").textContent = "";
+        document.getElementById("login-status-msg").textContent = "";
+        toggleForgotLoginBox(false);
+
         const userInput = document.getElementById("owner-username-input");
         userInput.value = "";
         resetPasswordField("owner-password-input", "toggle-login-password-btn");
@@ -1523,6 +1684,9 @@
 
     function closeOwnerLoginModal(fromUserAction = true) {
         resetPasswordField("owner-password-input", "toggle-login-password-btn");
+        document.getElementById("forgot-otp-input").value = "";
+        document.getElementById("login-error").textContent = "";
+        document.getElementById("login-status-msg").textContent = "";
         document.getElementById("owner-login-modal").classList.remove("show");
         if (fromUserAction && isLoginModalPushed) {
             isLoginModalPushed = false;
@@ -1534,7 +1698,11 @@
         const username = document.getElementById("owner-username-input").value.trim();
         const password = document.getElementById("owner-password-input").value.trim();
         const errEl = document.getElementById("login-error");
+        const statusEl = document.getElementById("login-status-msg");
         const btn = document.getElementById("modal-login-btn");
+
+        errEl.textContent = "";
+        statusEl.textContent = "";
 
         if (!username || !password) {
             errEl.textContent = "❌ Username এবং Password দিন।";
