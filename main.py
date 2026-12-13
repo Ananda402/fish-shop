@@ -1,9 +1,12 @@
+import json
 import os
 import random
 import smtplib
 import sqlite3
 import ssl
 import time
+import urllib.error
+import urllib.request
 from datetime import datetime
 from email.message import EmailMessage
 from typing import Optional
@@ -33,6 +36,7 @@ OWNER_SECURITY_EMAIL = "anandajana8487@gmail.com"
 SMTP_HOST = os.getenv("SMTP_HOST", "smtp.gmail.com").strip()
 SMTP_EMAIL = os.getenv("SMTP_EMAIL", OWNER_SECURITY_EMAIL).strip()
 SMTP_APP_PASSWORD = os.getenv("SMTP_APP_PASSWORD", "").replace(" ", "").strip()
+BREVO_API_KEY = os.getenv("BREVO_API_KEY", "").strip()
 
 DEFAULT_IMAGE = "https://commons.wikimedia.org/wiki/Special:FilePath/Labeo_rohita.JPG?width=250"
 
@@ -206,35 +210,101 @@ class VerifyAndUpdateCredentialsRequest(BaseModel):
 
 
 def send_otp_email(recipient_email: str, otp_code: str) -> bool:
-    clean_pass = os.getenv("SMTP_APP_PASSWORD", SMTP_APP_PASSWORD).replace(" ", "").strip()
-    sender_email = os.getenv("SMTP_EMAIL", SMTP_EMAIL).strip() or OWNER_SECURITY_EMAIL
+    sender_email = (
+        os.getenv("SMTP_EMAIL", SMTP_EMAIL).strip()
+        or os.getenv("OWNER_SECURITY_EMAIL", "").strip()
+        or OWNER_SECURITY_EMAIL
+    )
+    sender_name = (
+        os.getenv("BREVO_SENDER_NAME", "Fish Shop Security").strip()
+        or "Fish Shop Security"
+    )
+    brevo_key = os.getenv("BREVO_API_KEY", BREVO_API_KEY).strip()
+    clean_pass = (
+        os.getenv("SMTP_APP_PASSWORD", SMTP_APP_PASSWORD).replace(" ", "").strip()
+    )
 
-    if not sender_email or not clean_pass:
-        print(f"\n[DEV MODE OTP] Email: {recipient_email} | 6-Digit OTP Code: {otp_code}\n")
-        return False
+    target_email = (recipient_email or "").strip()
+    if not target_email:
+        raise ValueError("প্রাপকের ইমেইল ঠিকানা (recipient_email) খালি রয়েছে।")
 
-    msg = EmailMessage()
-    msg["Subject"] = f"🐟 Fish Shop Security Verification Code: {otp_code}"
-    msg["From"] = sender_email
-    msg["To"] = recipient_email
-    msg.set_content(
+    subject_text = f"🐟 Fish Shop Security Verification Code: {otp_code}"
+    body_text = (
         f"আপনার তাজা মাছের দোকানের Owner Username ও Password পরিবর্তনের জন্য ৬ সংখ্যার সিকিউরিটি কোড হলো:\n\n"
         f"{otp_code}\n\n"
         f"এই কোডটি ৫ মিনিট পর্যন্ত কার্যকর থাকবে। আপনি এই অনুরোধ না করে থাকলে ইমেইলটি উপেক্ষা করুন।"
     )
 
+    # ১. Brevo HTTPS API (Render-এ SMTP ব্লক থাকলেও কাজ করবে)
+    if brevo_key:
+        payload = {
+            "sender": {
+                "name": sender_name,
+                "email": sender_email,
+            },
+            "to": [
+                {
+                    "email": target_email,
+                }
+            ],
+            "subject": subject_text,
+            "textContent": body_text,
+        }
+
+        req = urllib.request.Request(
+            "https://api.brevo.com/v3/smtp/email",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={
+                "accept": "application/json",
+                "api-key": brevo_key,
+                "content-type": "application/json",
+            },
+            method="POST",
+        )
+
+        try:
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                if 200 <= resp.status < 300:
+                    return True
+                raise RuntimeError(f"Brevo API স্ট্যাটাস কোড: {resp.status}")
+        except urllib.error.HTTPError as exc:
+            error_body = exc.read().decode("utf-8", errors="ignore")
+            raise RuntimeError(f"Brevo API এরর ({exc.code}): {error_body}") from exc
+        except urllib.error.URLError as exc:
+            raise RuntimeError(f"Brevo API নেটওয়ার্ক এরর: {exc.reason}") from exc
+
+    # ২. ক্রেডেনশিয়াল না থাকলে Dev Mode লগ
+    if not sender_email or not clean_pass:
+        print(f"\n[DEV MODE OTP] Email: {target_email} | 6-Digit OTP Code: {otp_code}\n")
+        return False
+
+    # ৩. SMTP Fallback (লোকাল মেশিন বা যেখানে SMTP খোলা আছে)
+    msg = EmailMessage()
+    msg["Subject"] = subject_text
+    msg["From"] = sender_email
+    msg["To"] = target_email
+    msg.set_content(body_text)
+
+    smtp_host = os.getenv("SMTP_HOST", SMTP_HOST).strip() or "smtp.gmail.com"
+    last_error = None
+
     try:
         context = ssl.create_default_context()
-        with smtplib.SMTP_SSL(SMTP_HOST, 465, context=context, timeout=15) as server:
+        with smtplib.SMTP_SSL(smtp_host, 465, context=context, timeout=15) as server:
             server.login(sender_email, clean_pass)
             server.send_message(msg)
         return True
-    except Exception:
-        with smtplib.SMTP(SMTP_HOST, 587, timeout=15) as server:
+    except Exception as exc:
+        last_error = exc
+
+    try:
+        with smtplib.SMTP(smtp_host, 587, timeout=15) as server:
             server.starttls()
             server.login(sender_email, clean_pass)
             server.send_message(msg)
         return True
+    except Exception as exc:
+        raise RuntimeError(f"SMTP দিয়ে ইমেইল পাঠানো যায়নি: {exc}") from last_error
 
 
 @app.get("/")
@@ -328,7 +398,7 @@ def send_owner_otp(data: SendOtpRequest):
         }
     return {
         "status": "dev_sent",
-        "message": f"✅ {target_email}-এর জন্য OTP তৈরি হয়েছে! Render-এ SMTP_APP_PASSWORD সেট করলে সরাসরি Gmail-এ যাবে।",
+        "message": f"✅ {target_email}-এর জন্য OTP তৈরি হয়েছে! Render-এ BREVO_API_KEY বা SMTP_APP_PASSWORD সেট করলে সরাসরি Gmail-এ যাবে।",
     }
 
 
