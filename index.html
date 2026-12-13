@@ -213,6 +213,7 @@
         }
 
         .fish-card {
+            position: relative;
             border: 1px solid rgba(148, 163, 184, 0.16);
             border-radius: 14px;
             padding: 10px;
@@ -237,9 +238,22 @@
         }
 
         .fish-card.selected {
-            border: 2px solid #38bdf8;
-            background: rgba(14, 165, 233, 0.14);
-            box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.15), 0 12px 24px rgba(2, 6, 23, 0.6);
+            border: 2px solid #22c55e;
+            background: rgba(34, 197, 94, 0.12);
+            box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.16), 0 12px 24px rgba(2, 6, 23, 0.6);
+        }
+
+        .card-qty-badge {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: #22c55e;
+            color: #052e16;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 999px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
         }
 
         .fish-card img {
@@ -334,6 +348,140 @@
             box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
         }
 
+        /* Multi-fish selector list in order box */
+        .multi-fish-section {
+            margin-top: 14px;
+        }
+
+        .multi-fish-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .clear-qty-btn {
+            background: rgba(51, 65, 85, 0.85);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            color: #cbd5e1;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 5px 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.18s ease, color 0.18s ease;
+        }
+
+        .clear-qty-btn:hover {
+            background: rgba(239, 68, 68, 0.22);
+            border-color: rgba(248, 113, 113, 0.5);
+            color: #fca5a5;
+        }
+
+        .multi-fish-list {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 8px;
+        }
+
+        @media (min-width: 640px) {
+            .multi-fish-list {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+            }
+        }
+
+        .multi-fish-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            background: rgba(15, 23, 42, 0.85);
+            transition: border-color 0.2s ease, background 0.2s ease;
+        }
+
+        .multi-fish-row.active-row {
+            border-color: #22c55e;
+            background: rgba(34, 197, 94, 0.12);
+        }
+
+        .multi-fish-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .multi-fish-thumb {
+            width: 44px;
+            height: 44px;
+            border-radius: 8px;
+            object-fit: cover;
+            background: #1e293b;
+            flex-shrink: 0;
+        }
+
+        .multi-fish-meta {
+            min-width: 0;
+        }
+
+        .multi-fish-title {
+            font-weight: 700;
+            font-size: 14px;
+            color: #f8fafc;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .multi-fish-sub {
+            font-size: 12px;
+            color: #38bdf8;
+            font-weight: 600;
+        }
+
+        .multi-qty-box {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-shrink: 0;
+        }
+
+        .qty-step-btn {
+            width: 32px;
+            height: 36px;
+            border-radius: 8px;
+            border: 1px solid rgba(148, 163, 184, 0.28);
+            background: rgba(30, 41, 59, 0.95);
+            color: #f8fafc;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .qty-step-btn:hover {
+            border-color: #38bdf8;
+            color: #38bdf8;
+        }
+
+        .multi-qty-input {
+            width: 64px !important;
+            min-height: 36px !important;
+            padding: 6px 4px !important;
+            text-align: center;
+            font-weight: 700;
+            font-size: 15px !important;
+        }
+
         /* Password Show / Hide Wrapper */
         .password-wrapper {
             position: relative;
@@ -380,6 +528,7 @@
             font-weight: 700;
             color: #7dd3fc;
             font-size: 15px;
+            line-height: 1.45;
         }
 
         .submit-btn {
@@ -413,7 +562,7 @@
             margin-top: 12px;
             font-weight: 700;
             font-size: 15px;
-            line-height: 1.4;
+            line-height: 1.45;
         }
 
         .empty-msg {
@@ -875,15 +1024,16 @@
                     <label for="customer-phone">মোবাইল নম্বর</label>
                     <input type="tel" id="customer-phone" placeholder="১০ সংখ্যার নম্বর">
                 </div>
-                <div>
-                    <label for="fish-select">মাছ নির্বাচন করুন</label>
-                    <select id="fish-select" onchange="onFishSelectChange()"></select>
-                </div>
-                <div>
-                    <label for="order-qty">পরিমাণ (কেজি)</label>
-                    <input type="number" id="order-qty" value="1" min="0.5" step="0.5" inputmode="decimal" oninput="updateEstimate()">
-                </div>
             </div>
+
+            <div class="multi-fish-section">
+                <div class="multi-fish-header">
+                    <label style="margin:0;">মাছ ও পরিমাণ (কেজি) নির্বাচন করুন (একাধিক মাছ নিতে পারেন)</label>
+                    <button type="button" class="clear-qty-btn" onclick="resetAllSelectedQuantities()">সব 0 করুন</button>
+                </div>
+                <div class="multi-fish-list" id="multi-fish-list"></div>
+            </div>
+
             <div class="estimate-box" id="estimate-box">
                 আনুমানিক মোট দাম: ₹0
             </div>
@@ -1058,6 +1208,7 @@
     const DEFAULT_IMG = "https://commons.wikimedia.org/wiki/Special:FilePath/Labeo_rohita.JPG?width=250";
 
     let currentFishes = [];
+    let selectedQuantities = {}; // { [fishName]: qty }, default 0
     let lastSnapshot = "";
     let isLoginModalPushed = false;
     let isSideMenuPushed = false;
@@ -1465,66 +1616,127 @@
         }
     }
 
-    function selectFish(name, shouldScroll = false) {
-        const selectEl = document.getElementById("fish-select");
-        if (selectEl) {
-            selectEl.value = name;
+    /* Multi-fish selection & default 0 quantity logic */
+    function toggleFishCardSelection(fishId) {
+        const fish = currentFishes.find(f => f.id === fishId);
+        if (!fish) return;
+        const currentQty = parseFloat(selectedQuantities[fish.name]) || 0;
+        if (currentQty > 0) {
+            selectedQuantities[fish.name] = 0;
+        } else {
+            selectedQuantities[fish.name] = Math.min(1, fish.quantity);
         }
-        highlightSelectedCard(name);
-        updateEstimate();
-        if (shouldScroll && window.innerWidth < 640) {
-            document.getElementById("order-section-title").scrollIntoView({ behavior: "smooth", block: "start" });
-        }
+        syncMultiFishUI();
     }
 
-    function highlightSelectedCard(selectedName) {
-        document.querySelectorAll(".fish-card").forEach(card => {
-            if (card.dataset.fishName === selectedName) {
-                card.classList.add("selected");
-            } else {
-                card.classList.remove("selected");
+    function stepFishQty(fishId, delta) {
+        const fish = currentFishes.find(f => f.id === fishId);
+        if (!fish) return;
+        const currentQty = parseFloat(selectedQuantities[fish.name]) || 0;
+        let nextQty = Math.round((currentQty + delta) * 10) / 10;
+        if (nextQty < 0) nextQty = 0;
+        if (nextQty > fish.quantity) nextQty = fish.quantity;
+        selectedQuantities[fish.name] = nextQty;
+        syncMultiFishUI();
+    }
+
+    function onMultiQtyInput(fishId, rawValue) {
+        const fish = currentFishes.find(f => f.id === fishId);
+        if (!fish) return;
+        let val = parseFloat(rawValue);
+        if (isNaN(val) || val < 0) val = 0;
+        if (val > fish.quantity) val = fish.quantity;
+        selectedQuantities[fish.name] = val;
+        syncMultiFishUI(fishId);
+    }
+
+    function resetAllSelectedQuantities() {
+        currentFishes.forEach(f => {
+            selectedQuantities[f.name] = 0;
+        });
+        syncMultiFishUI();
+    }
+
+    function syncMultiFishUI(skipInputId = null) {
+        currentFishes.forEach(f => {
+            const qty = parseFloat(selectedQuantities[f.name]) || 0;
+            const row = document.getElementById(`multi-row-${f.id}`);
+            const input = document.getElementById(`multi-qty-${f.id}`);
+            const card = document.getElementById(`fish-card-${f.id}`);
+            const badge = document.getElementById(`card-badge-${f.id}`);
+
+            if (row) {
+                row.classList.toggle("active-row", qty > 0);
+            }
+            if (input && skipInputId !== f.id) {
+                input.value = qty;
+            }
+            if (card) {
+                card.classList.toggle("selected", qty > 0);
+            }
+            if (badge) {
+                if (qty > 0) {
+                    badge.style.display = "inline-block";
+                    badge.textContent = `✓ ${qty} কেজি`;
+                } else {
+                    badge.style.display = "none";
+                }
             }
         });
-    }
-
-    function onFishSelectChange() {
-        const selectedName = document.getElementById("fish-select").value;
-        highlightSelectedCard(selectedName);
         updateEstimate();
     }
 
     function updateEstimate() {
-        const selectedName = document.getElementById("fish-select").value;
-        const qty = parseFloat(document.getElementById("order-qty").value) || 0;
-        const fish = currentFishes.find(f => f.name === selectedName);
         const estBox = document.getElementById("estimate-box");
-        if (!fish || qty <= 0) {
+        let totalPrice = 0;
+        const summaryParts = [];
+
+        currentFishes.forEach(f => {
+            const qty = parseFloat(selectedQuantities[f.name]) || 0;
+            if (qty > 0) {
+                totalPrice += f.price * qty;
+                summaryParts.push(`${f.name} × ${qty} কেজি`);
+            }
+        });
+
+        if (summaryParts.length === 0) {
             estBox.textContent = "আনুমানিক মোট দাম: ₹0";
             return;
         }
-        const total = (fish.price * qty).toFixed(2).replace(/\.00$/, "");
-        estBox.textContent = `আনুমানিক মোট দাম: ₹${total} (${fish.name} × ${qty} কেজি)`;
+
+        const formattedTotal = totalPrice.toFixed(2).replace(/\.00$/, "");
+        estBox.textContent = `আনুমানিক মোট দাম: ₹${formattedTotal} (${summaryParts.join(" + ")})`;
     }
 
     function renderFishes(fishes) {
         const grid = document.getElementById("fish-list");
-        const selectEl = document.getElementById("fish-select");
-        const previousSelection = selectEl.value;
+        const multiList = document.getElementById("multi-fish-list");
 
         grid.innerHTML = "";
-        selectEl.innerHTML = "";
+        multiList.innerHTML = "";
 
         if (!fishes || fishes.length === 0) {
             grid.innerHTML = `<div class="empty-msg">এই মুহূর্তে কোনো মাছ স্টকে নেই বা Available করা হয়নি।</div>`;
+            multiList.innerHTML = `<div class="empty-msg" style="padding:14px;">অর্ডার করার মতো কোনো মাছ উপলব্ধ নেই।</div>`;
             updateEstimate();
             return;
         }
 
+        // Preserve valid existing selection or initialize default to 0
+        const nextQuantities = {};
+        fishes.forEach(f => {
+            const prev = parseFloat(selectedQuantities[f.name]) || 0;
+            nextQuantities[f.name] = prev > 0 ? Math.min(prev, f.quantity) : 0;
+        });
+        selectedQuantities = nextQuantities;
+
         fishes.forEach(f => {
             const imgSrc = f.image_url && f.image_url.trim() ? f.image_url : DEFAULT_IMG;
-            const safeName = f.name.replace(/'/g, "\\'");
+            const qty = selectedQuantities[f.name] || 0;
+
             grid.innerHTML += `
-                <div class="fish-card" data-fish-name="${f.name}" onclick="selectFish('${safeName}', true)">
+                <div class="fish-card ${qty > 0 ? 'selected' : ''}" id="fish-card-${f.id}" onclick="toggleFishCardSelection(${f.id})">
+                    <span class="card-qty-badge" id="card-badge-${f.id}" style="display:${qty > 0 ? 'inline-block' : 'none'};">✓ ${qty} কেজি</span>
                     <img src="${imgSrc}" alt="${f.name}" onerror="this.src='${DEFAULT_IMG}'">
                     <div class="fish-name">${f.name}</div>
                     <div class="fish-price">₹${f.price} / কেজি</div>
@@ -1532,20 +1744,24 @@
                 </div>
             `;
 
-            const option = document.createElement("option");
-            option.value = f.name;
-            option.textContent = `${f.name} — ₹${f.price}/কেজি (${f.quantity} কেজি বাকি)`;
-            selectEl.appendChild(option);
+            multiList.innerHTML += `
+                <div class="multi-fish-row ${qty > 0 ? 'active-row' : ''}" id="multi-row-${f.id}">
+                    <div class="multi-fish-info">
+                        <img src="${imgSrc}" alt="${f.name}" class="multi-fish-thumb" onerror="this.src='${DEFAULT_IMG}'">
+                        <div class="multi-fish-meta">
+                            <div class="multi-fish-title">${f.name}</div>
+                            <div class="multi-fish-sub">₹${f.price}/কেজি • স্টক: ${f.quantity} কেজি</div>
+                        </div>
+                    </div>
+                    <div class="multi-qty-box">
+                        <button type="button" class="qty-step-btn" onclick="stepFishQty(${f.id}, -0.5)">−</button>
+                        <input type="number" id="multi-qty-${f.id}" class="multi-qty-input" value="${qty}" min="0" max="${f.quantity}" step="0.5" inputmode="decimal" oninput="onMultiQtyInput(${f.id}, this.value)">
+                        <button type="button" class="qty-step-btn" onclick="stepFishQty(${f.id}, 0.5)">+</button>
+                    </div>
+                </div>
+            `;
         });
 
-        const stillAvailable = fishes.some(f => f.name === previousSelection);
-        if (stillAvailable) {
-            selectEl.value = previousSelection;
-        } else if (fishes.length > 0) {
-            selectEl.value = fishes[0].name;
-        }
-
-        highlightSelectedCard(selectEl.value);
         updateEstimate();
         animateFishCards();
     }
@@ -1572,43 +1788,58 @@
         const btn = document.getElementById("order-btn");
         const name = document.getElementById("customer-name").value.trim() || "Customer";
         const phone = document.getElementById("customer-phone").value.trim();
-        const fishName = document.getElementById("fish-select").value;
-        const qty = parseFloat(document.getElementById("order-qty").value);
         const resultEl = document.getElementById("order-result");
 
-        if (!phone || !fishName || isNaN(qty) || qty <= 0) {
+        const itemsToOrder = currentFishes
+            .map(f => ({
+                fish_name: f.name,
+                quantity: parseFloat(selectedQuantities[f.name]) || 0
+            }))
+            .filter(item => item.quantity > 0);
+
+        if (!phone || itemsToOrder.length === 0) {
             resultEl.style.color = "#f87171";
-            resultEl.textContent = "❌ দয়া করে মোবাইল নম্বর, মাছ এবং সঠিক পরিমাণ দিন।";
+            resultEl.textContent = "❌ দয়া করে মোবাইল নম্বর দিন এবং অন্তত একটি মাছের পরিমাণ (0-এর বেশি) লিখুন।";
             return;
         }
 
         btn.disabled = true;
+        btn.textContent = "অর্ডার পাঠানো হচ্ছে...";
+
         try {
-            const res = await fetch(`${API_URL}/order`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    customer_name: name,
-                    customer_phone: phone,
-                    fish_name: fishName,
-                    quantity: qty,
-                    source: "Smartphone App"
-                })
-            });
-            const data = await res.json();
-            if (!res.ok) {
-                resultEl.style.color = "#f87171";
-                resultEl.textContent = "❌ " + (data.detail || "অর্ডার সফল হয়নি");
-                return;
+            const completedMessages = [];
+            for (const item of itemsToOrder) {
+                const res = await fetch(`${API_URL}/order`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        customer_name: name,
+                        customer_phone: phone,
+                        fish_name: item.fish_name,
+                        quantity: item.quantity,
+                        source: "Smartphone App"
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    resultEl.style.color = "#f87171";
+                    resultEl.textContent = "❌ " + (data.detail || `${item.fish_name} অর্ডার সফল হয়নি`);
+                    await loadFishes(true);
+                    return;
+                }
+                completedMessages.push(data.message);
             }
+
             resultEl.style.color = "#4ade80";
-            resultEl.textContent = "✅ " + data.message;
+            resultEl.textContent = "✅ " + completedMessages.join(" | ");
+            selectedQuantities = {};
             await loadFishes(true);
         } catch (err) {
             resultEl.style.color = "#f87171";
             resultEl.textContent = "❌ সার্ভারের সাথে কানেক্ট করা যাচ্ছে না।";
         } finally {
             btn.disabled = false;
+            btn.textContent = "অর্ডার কনফার্ম করুন";
         }
     }
 
