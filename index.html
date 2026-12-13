@@ -742,8 +742,8 @@
                 grid-template-columns: 2fr 1fr 1fr;
                 gap: 10px;
             }
-            .edit-input-name { width: 150px; font-weight: 700; }
-            .edit-input-num { width: 85px; }
+            .edit-input-name { width: 170px; font-weight: 700; }
+            .edit-input-num { width: 95px; }
         }
 
         button.action-btn {
@@ -798,8 +798,6 @@
             accent-color: #22c55e;
         }
 
-        .status-on { color: #4ade80; font-weight: 700; font-size: 13px; }
-        .status-off { color: #f87171; font-weight: 700; font-size: 13px; }
         .badge-call { background: #d97706; color: white; padding: 4px 8px; border-radius: 6px; font-size: 12px; display: inline-block; }
         .badge-app { background: #0284c7; color: white; padding: 4px 8px; border-radius: 6px; font-size: 12px; display: inline-block; }
 
@@ -850,7 +848,6 @@
             }
             td:last-child {
                 border-bottom: none;
-                justify-content: flex-end;
             }
             td::before {
                 content: attr(data-label);
@@ -961,7 +958,7 @@
             <div class="owner-page-banner">🛠️ Owner Dashboard — শুধুমাত্র দোকানদারের ম্যানেজমেন্ট ও আপডেট প্যানেল</div>
 
             <h2>১. মাছের তালিকা, দাম, স্টক ও ছবি আপডেট করুন</h2>
-            <div class="hint">💡 নাম, দাম বা স্টক বদলে <b>Enter</b> চাপলেই সেভ হবে; ছবি বদলাতে <b>📷 বদলান</b> চাপুন।</div>
+            <div class="hint">💡 নাম, দাম বা স্টক বদলে <b>Enter</b> চাপলে বা বাইরে ক্লিক করলেই সেভ হবে; ছবি বদলাতে <b>📷 বদলান</b> চাপুন।</div>
             <table>
                 <thead>
                     <tr>
@@ -970,8 +967,6 @@
                         <th>মাছের নাম</th>
                         <th>দাম ₹/কেজি</th>
                         <th>স্টক কেজি</th>
-                        <th>অবস্থা</th>
-                        <th>অ্যাকশন</th>
                     </tr>
                 </thead>
                 <tbody id="admin-fish-table"></tbody>
@@ -1514,16 +1509,13 @@
             tbody.innerHTML = "";
 
             if (!data.fishes || data.fishes.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:15px;">কোনো মাছ পাওয়া যায়নি।</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:15px;">কোনো মাছ পাওয়া যায়নি।</td></tr>`;
                 return;
             }
 
             data.fishes.forEach(f => {
                 const isActive = f.is_available === 1 && f.quantity > 0;
                 const checked = isActive ? "checked" : "";
-                const statusText = isActive
-                    ? `<span class="status-on">✅ চালু আছে</span>`
-                    : `<span class="status-off">❌ Unavailable (${f.quantity <= 0 ? 'Stock 0' : 'Hidden'})</span>`;
 
                 tbody.innerHTML += `
                     <tr style="background: ${isActive ? 'rgba(15, 23, 42, 0.72)' : 'rgba(127, 29, 29, 0.22)'};">
@@ -1537,17 +1529,13 @@
                                 <input type="file" id="photo-file-${f.id}" accept="image/*" style="display:none;" onchange="changeFishPhoto(${f.id}, this)">
                             </div>
                         </td>
-                        <td data-label="মাছের নাম"><input type="text" id="name-${f.id}" class="edit-input-name" value="${f.name}" onkeydown="handleEnterSave(event, ${f.id})"></td>
-                        <td data-label="দাম ₹/কেজি"><input type="number" id="price-${f.id}" class="edit-input-num" inputmode="decimal" value="${f.price}" onkeydown="handleEnterSave(event, ${f.id})"></td>
-                        <td data-label="স্টক কেজি"><input type="number" id="qty-${f.id}" class="edit-input-num" inputmode="decimal" value="${f.quantity}" step="0.5" min="0" onkeydown="handleEnterSave(event, ${f.id})"></td>
-                        <td data-label="অবস্থা">${statusText}</td>
-                        <td data-label="অ্যাকশন">
-                            <button class="action-btn" type="button" onclick="saveFishEdit(${f.id}, false)">💾 Save</button>
-                        </td>
+                        <td data-label="মাছের নাম"><input type="text" id="name-${f.id}" class="edit-input-name" value="${f.name}" onchange="saveFishEdit(${f.id}, true)" onkeydown="handleEnterSave(event, ${f.id})"></td>
+                        <td data-label="দাম ₹/কেজি"><input type="number" id="price-${f.id}" class="edit-input-num" inputmode="decimal" value="${f.price}" onchange="saveFishEdit(${f.id}, true)" onkeydown="handleEnterSave(event, ${f.id})"></td>
+                        <td data-label="স্টক কেজি"><input type="number" id="qty-${f.id}" class="edit-input-num" inputmode="decimal" value="${f.quantity}" step="0.5" min="0" onchange="saveFishEdit(${f.id}, true)" onkeydown="handleEnterSave(event, ${f.id})"></td>
                     </tr>`;
             });
         } catch (err) {
-            tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:12px; color:#f87171;">❌ লোড এরর: ${err.message}</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:12px; color:#f87171;">❌ লোড এরর: ${err.message}</td></tr>`;
         }
     }
 
