@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>🐟 তাজা মাছের দোকান</title>
+    <title>Ananda Fish Shop</title>
     <style>
         * {
             box-sizing: border-box;
@@ -36,6 +36,15 @@
             gap: 8px;
             min-width: 0;
         }
+        .brand-logo {
+            width: 40px;
+            height: 40px;
+            object-fit: cover;
+            border-radius: 8px;
+            background: #07132b;
+            border: 1px solid #1e3a8a;
+            flex-shrink: 0;
+        }
         .three-dot-btn {
             display: none;
             align-items: center;
@@ -60,6 +69,9 @@
             color: #005bb5;
             font-size: 20px;
             line-height: 1.25;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
         .header-actions {
             display: flex;
@@ -143,6 +155,10 @@
             }
             .container {
                 padding: 24px;
+            }
+            .brand-logo {
+                width: 44px;
+                height: 44px;
             }
             h1 {
                 font-size: 25px;
@@ -711,7 +727,8 @@
     <div class="top-header">
         <div class="header-left">
             <button type="button" class="three-dot-btn" id="owner-menu-btn" aria-label="Menu" onclick="openSideMenu()">⋮</button>
-            <h1 id="main-page-title">🐟 তাজা মাছের দোকান</h1>
+            <img src="/logo.jpg" alt="Ananda Fish Shop Logo" class="brand-logo" onerror="this.style.display='none'">
+            <h1 id="main-page-title">Ananda Fish Shop</h1>
         </div>
         <div class="header-actions">
             <button type="button" class="corner-login-btn" id="corner-login-btn" onclick="openOwnerLoginModal()">🔑 Login</button>
@@ -1150,7 +1167,7 @@
             loginBtn.style.display = "inline-flex";
             backBtn.style.display = "none";
             lockBtn.style.display = isLoggedIn ? "inline-flex" : "none";
-            pageTitle.textContent = "🐟 তাজা মাছের দোকান";
+            pageTitle.textContent = "Ananda Fish Shop";
             loadFishes(!hasLoadedFishesOnce);
             window.scrollTo({ top: 0, behavior: "smooth" });
         }
