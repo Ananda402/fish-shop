@@ -157,7 +157,7 @@
             border: none;
             font-size: 13px;
             font-weight: bold;
-            padding: 8px 10px;
+            padding: 8px 12px;
             min-height: 38px;
             border-radius: 10px;
             cursor: pointer;
@@ -166,28 +166,6 @@
         }
 
         .corner-back-btn:hover {
-            transform: translateY(-1px);
-        }
-
-        .corner-lock-btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 4px;
-            background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);
-            color: #ffffff;
-            border: none;
-            font-size: 13px;
-            font-weight: bold;
-            padding: 8px 10px;
-            min-height: 38px;
-            border-radius: 10px;
-            cursor: pointer;
-            white-space: nowrap;
-            transition: transform 0.18s ease;
-        }
-
-        .corner-lock-btn:hover {
             transform: translateY(-1px);
         }
 
@@ -203,7 +181,7 @@
             color: #f1f5f9;
             border-bottom: 2px solid rgba(56, 189, 248, 0.45);
             padding-bottom: 6px;
-            margin: 22px 0 14px;
+            margin: 14px 0 14px;
             font-size: 18px;
             font-weight: 700;
         }
@@ -224,7 +202,7 @@
             h1 {
                 font-size: 25px;
             }
-            .corner-login-btn, .corner-back-btn, .corner-lock-btn {
+            .corner-login-btn, .corner-back-btn {
                 font-size: 14px;
                 padding: 8px 14px;
             }
@@ -494,7 +472,7 @@
 
         .side-menu-header span {
             font-weight: 700;
-            font-size: 17px;
+            font-size: 18px;
             color: #38bdf8;
         }
 
@@ -507,6 +485,12 @@
             font-size: 18px;
             cursor: pointer;
             color: #e2e8f0;
+        }
+
+        .side-menu-list {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
         }
 
         .side-menu-item {
@@ -532,6 +516,20 @@
             background: rgba(14, 165, 233, 0.18);
             border-color: rgba(56, 189, 248, 0.4);
             color: #7dd3fc;
+        }
+
+        .side-menu-logout {
+            margin-top: auto;
+            margin-bottom: 0;
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid rgba(239, 68, 68, 0.35);
+            color: #fca5a5;
+        }
+
+        .side-menu-logout:hover {
+            background: rgba(239, 68, 68, 0.28);
+            border-color: rgba(248, 113, 113, 0.6);
+            color: #ffffff;
         }
 
         /* Owner Login Modal */
@@ -615,43 +613,27 @@
         /* Owner Only Page */
         .owner-page {
             display: none;
-            margin-top: 8px;
+            margin-top: 4px;
         }
 
         .owner-page.show {
             display: block;
         }
 
-        .owner-page-banner {
-            background: rgba(14, 165, 233, 0.14);
-            border: 1px solid rgba(56, 189, 248, 0.35);
-            color: #bae6fd;
-            padding: 10px 14px;
-            border-radius: 10px;
-            font-size: 14px;
-            font-weight: 700;
-            margin-bottom: 14px;
+        .owner-subview {
+            display: none;
+        }
+
+        .owner-subview.show {
+            display: block;
         }
 
         .settings-card {
-            display: none;
             background: rgba(2, 6, 23, 0.65);
             border: 1px solid rgba(148, 163, 184, 0.2);
             border-radius: 14px;
             padding: 16px;
             margin-bottom: 18px;
-        }
-
-        .settings-card.show {
-            display: block;
-        }
-
-        .owner-main-sections {
-            display: block;
-        }
-
-        .owner-main-sections.hidden {
-            display: none;
         }
 
         .settings-header {
@@ -734,13 +716,13 @@
         .add-form-grid {
             display: grid;
             grid-template-columns: 1fr;
-            gap: 8px;
+            gap: 10px;
         }
 
         @media (min-width: 768px) {
             .add-form-grid {
                 grid-template-columns: 2fr 1fr 1fr;
-                gap: 10px;
+                gap: 12px;
             }
             .edit-input-name { width: 170px; font-weight: 700; }
             .edit-input-num { width: 95px; }
@@ -874,7 +856,6 @@
         <div class="header-actions">
             <button type="button" class="corner-login-btn" id="corner-login-btn" onclick="openOwnerLoginModal()">🔑 Login</button>
             <button type="button" class="corner-back-btn" id="corner-back-btn" style="display:none;" onclick="backToCustomerPage()">🛒 Customer</button>
-            <button type="button" class="corner-lock-btn" id="corner-lock-btn" style="display:none;" onclick="lockOwnerPage()">🔒 Lock</button>
         </div>
     </div>
 
@@ -913,51 +894,9 @@
 
     <!-- Owner Only View -->
     <div class="owner-page" id="owner-page">
-        <!-- Only Settings View (When Settings is selected) -->
-        <div class="settings-card" id="owner-settings-card">
-            <div class="settings-header">
-                <h3>⚙️ Owner Security Settings</h3>
-                <button type="button" class="corner-back-btn" onclick="navigateToAppRoute('owner', 'dashboard')">← Dashboard</button>
-            </div>
-            <p class="hint" style="margin-top:0;">নিরাপত্তার জন্য আপনার নির্ধারিত ইমেইলে একটি <b>৬ সংখ্যার (6-Digit) কোড</b> পাঠান, তারপর কোডটি দিয়ে নতুন Username ও Password আপডেট করুন।</p>
-
-            <div class="security-step-box">
-                <label for="setting-email">ধাপ ১: ভেরিফিকেশন ইমেইল (Security Email)</label>
-                <div class="email-row">
-                    <input type="email" id="setting-email" class="locked-email-input" value="anandajana8487@gmail.com" readonly>
-                    <button type="button" class="send-otp-btn" id="send-otp-btn" onclick="sendSecurityOtp()">📨 Send 6-Digit Code</button>
-                </div>
-                <div id="otp-send-msg" style="margin-top:8px; font-weight:bold; font-size:13px;"></div>
-            </div>
-
-            <div class="security-step-box">
-                <label for="setting-otp">ধাপ ২: ইমেইলে পাওয়া ৬ সংখ্যার কোড দিন</label>
-                <input type="text" id="setting-otp" class="otp-input" maxlength="6" inputmode="numeric" placeholder="------">
-
-                <div class="form-grid" style="margin-top:12px;">
-                    <div>
-                        <label for="setting-username">নতুন Username</label>
-                        <input type="text" id="setting-username" placeholder="নতুন Username লিখুন">
-                    </div>
-                    <div>
-                        <label for="setting-password">নতুন Password</label>
-                        <div class="password-wrapper">
-                            <input type="password" id="setting-password" placeholder="নতুন Password লিখুন">
-                            <button type="button" class="toggle-password-btn" id="toggle-setting-password-btn" aria-label="Show or hide password" onclick="togglePasswordVisibility('setting-password', 'toggle-setting-password-btn')">👁️</button>
-                        </div>
-                    </div>
-                </div>
-
-                <button type="button" class="action-btn" id="verify-update-btn" style="margin-top:14px; width:100%;" onclick="verifyAndUpdateCredentials()">✅ Verify Code & Update Password</button>
-                <div id="settings-msg" style="margin-top:8px; font-weight:bold; font-size:14px;"></div>
-            </div>
-        </div>
-
-        <!-- Only Dashboard View (When Dashboard is selected) -->
-        <div class="owner-main-sections" id="owner-main-sections">
-            <div class="owner-page-banner">🛠️ Owner Dashboard — শুধুমাত্র দোকানদারের ম্যানেজমেন্ট ও আপডেট প্যানেল</div>
-
-            <h2>১. মাছের তালিকা, দাম, স্টক ও ছবি আপডেট করুন</h2>
+        <!-- 1. Dashboard View (Only Fish Name, Price, Stock & Photo) -->
+        <div class="owner-subview show" id="owner-dashboard-view">
+            <h2>মাছের তালিকা, নাম, দাম ও স্টক</h2>
             <div class="hint">💡 নাম, দাম বা স্টক বদলে <b>Enter</b> চাপলে বা বাইরে ক্লিক করলেই সেভ হবে; ছবি বদলাতে <b>📷 বদলান</b> চাপুন।</div>
             <table>
                 <thead>
@@ -971,21 +910,46 @@
                 </thead>
                 <tbody id="admin-fish-table"></tbody>
             </table>
+        </div>
 
-            <h2>২. নতুন মাছ যোগ করুন</h2>
-            <div class="add-form-grid">
-                <input type="text" id="fish-name" placeholder="মাছের নাম (যেমন: বোয়াল (Boal))">
-                <input type="number" id="fish-price" inputmode="decimal" placeholder="প্রতি কেজি দাম">
-                <input type="number" id="fish-qty" inputmode="decimal" step="0.5" placeholder="মোট স্টক (কেজি)">
+        <!-- 2. Add New Fish View (Inside Menu) -->
+        <div class="owner-subview" id="owner-add-fish-view">
+            <div class="settings-card">
+                <div class="settings-header">
+                    <h3>➕ নতুন মাছ যোগ করুন</h3>
+                    <button type="button" class="corner-back-btn" onclick="navigateToAppRoute('owner', 'dashboard')">← Dashboard</button>
+                </div>
+                <div class="add-form-grid" style="margin-top: 10px;">
+                    <div>
+                        <label for="fish-name">মাছের নাম</label>
+                        <input type="text" id="fish-name" placeholder="যেমন: বোয়াল (Boal)">
+                    </div>
+                    <div>
+                        <label for="fish-price">দাম (₹/কেজি)</label>
+                        <input type="number" id="fish-price" inputmode="decimal" placeholder="প্রতি কেজি দাম">
+                    </div>
+                    <div>
+                        <label for="fish-qty">স্টক (কেজি)</label>
+                        <input type="number" id="fish-qty" inputmode="decimal" step="0.5" placeholder="মোট স্টক">
+                    </div>
+                </div>
+                <div style="margin-top: 12px;">
+                    <label for="fish-file">মাছের ছবি আপলোড করুন (ঐচ্ছিক)</label>
+                    <input type="file" id="fish-file" accept="image/*">
+                </div>
+                <button class="action-btn" id="add-fish-btn" type="button" onclick="addNewFish()" style="width:100%; margin-top: 14px;">✅ নতুন মাছ যোগ করুন</button>
             </div>
-            <div style="margin-top: 8px;">
-                <label for="fish-file"><b>মাছের ছবি আপলোড করুন (ঐচ্ছিক):</b></label>
-                <input type="file" id="fish-file" accept="image/*">
-            </div>
-            <button class="action-btn" id="add-fish-btn" type="button" onclick="addNewFish()" style="width:100%;">নতুন মাছ যোগ করুন</button>
+        </div>
 
-            <h2>৩. আগত অর্ডারসমূহ</h2>
-            <button class="action-btn" type="button" onclick="loadOrders()" style="background:linear-gradient(135deg,#0284c7,#2563eb);">রিফ্রেশ অর্ডার</button>
+        <!-- 3. Orders View (Inside Menu) -->
+        <div class="owner-subview" id="owner-orders-view">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+                <h2 style="margin:0; border:none; padding:0;">📦 আগত অর্ডারসমূহ</h2>
+                <div style="display:flex; gap:6px;">
+                    <button class="action-btn" type="button" onclick="loadOrders()" style="background:linear-gradient(135deg,#0284c7,#2563eb); min-height:38px; padding:6px 12px; font-size:13px;">🔄 রিফ্রেশ</button>
+                    <button type="button" class="corner-back-btn" onclick="navigateToAppRoute('owner', 'dashboard')">← Dashboard</button>
+                </div>
+            </div>
             <table>
                 <thead>
                     <tr>
@@ -1000,6 +964,48 @@
                 <tbody id="order-table"></tbody>
             </table>
         </div>
+
+        <!-- 4. Settings View (Inside Menu) -->
+        <div class="owner-subview" id="owner-settings-view">
+            <div class="settings-card">
+                <div class="settings-header">
+                    <h3>⚙️ Owner Security Settings</h3>
+                    <button type="button" class="corner-back-btn" onclick="navigateToAppRoute('owner', 'dashboard')">← Dashboard</button>
+                </div>
+                <p class="hint" style="margin-top:0;">নিরাপত্তার জন্য আপনার নির্ধারিত ইমেইলে একটি <b>৬ সংখ্যার (6-Digit) কোড</b> পাঠান, তারপর কোডটি দিয়ে নতুন Username ও Password আপডেট করুন।</p>
+
+                <div class="security-step-box">
+                    <label for="setting-email">ধাপ ১: ভেরিফিকেশন ইমেইল (Security Email)</label>
+                    <div class="email-row">
+                        <input type="email" id="setting-email" class="locked-email-input" value="anandajana8487@gmail.com" readonly>
+                        <button type="button" class="send-otp-btn" id="send-otp-btn" onclick="sendSecurityOtp()">📨 Send 6-Digit Code</button>
+                    </div>
+                    <div id="otp-send-msg" style="margin-top:8px; font-weight:bold; font-size:13px;"></div>
+                </div>
+
+                <div class="security-step-box">
+                    <label for="setting-otp">ধাপ ২: ইমেইলে পাওয়া ৬ সংখ্যার কোড দিন</label>
+                    <input type="text" id="setting-otp" class="otp-input" maxlength="6" inputmode="numeric" placeholder="------">
+
+                    <div class="form-grid" style="margin-top:12px;">
+                        <div>
+                            <label for="setting-username">নতুন Username</label>
+                            <input type="text" id="setting-username" placeholder="নতুন Username লিখুন">
+                        </div>
+                        <div>
+                            <label for="setting-password">নতুন Password</label>
+                            <div class="password-wrapper">
+                                <input type="password" id="setting-password" placeholder="নতুন Password লিখুন">
+                                <button type="button" class="toggle-password-btn" id="toggle-setting-password-btn" aria-label="Show or hide password" onclick="togglePasswordVisibility('setting-password', 'toggle-setting-password-btn')">👁️</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="button" class="action-btn" id="verify-update-btn" style="margin-top:14px; width:100%;" onclick="verifyAndUpdateCredentials()">✅ Verify Code & Update Password</button>
+                    <div id="settings-msg" style="margin-top:8px; font-weight:bold; font-size:14px;"></div>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -1007,11 +1013,16 @@
 <div class="side-menu-backdrop" id="side-menu-backdrop" onclick="closeSideMenu()"></div>
 <aside class="side-menu-drawer" id="side-menu-drawer">
     <div class="side-menu-header">
-        <span>🛠️ Owner Menu</span>
+        <span>Menu</span>
         <button type="button" class="side-menu-close" onclick="closeSideMenu()">✕</button>
     </div>
-    <button type="button" class="side-menu-item active" id="menu-dashboard-btn" onclick="openDashboardFromMenu()">📋 Dashboard</button>
-    <button type="button" class="side-menu-item" id="menu-settings-btn" onclick="openSettingsFromMenu()">⚙️ Settings</button>
+    <div class="side-menu-list">
+        <button type="button" class="side-menu-item active" id="menu-dashboard-btn" onclick="openMenuRoute('dashboard')">📋 Dashboard</button>
+        <button type="button" class="side-menu-item" id="menu-add-fish-btn" onclick="openMenuRoute('add-fish')">➕ Add New Fish</button>
+        <button type="button" class="side-menu-item" id="menu-orders-btn" onclick="openMenuRoute('orders')">📦 Orders</button>
+        <button type="button" class="side-menu-item" id="menu-settings-btn" onclick="openMenuRoute('settings')">⚙️ Settings</button>
+        <button type="button" class="side-menu-item side-menu-logout" onclick="logoutOwner()">🚪 Logout</button>
+    </div>
 </aside>
 
 <!-- Owner Username & Password Login Modal -->
@@ -1118,7 +1129,10 @@
     /* Native Device / Browser Back Button & Edge Swipe Navigation */
     function getHashForState(mode, subview) {
         if (mode === "owner") {
-            return subview === "settings" ? "#owner-settings" : "#owner-dashboard";
+            if (subview === "add-fish") return "#owner-add-fish";
+            if (subview === "orders") return "#owner-orders";
+            if (subview === "settings") return "#owner-settings";
+            return "#owner-dashboard";
         }
         return "#customer";
     }
@@ -1212,54 +1226,55 @@
     }
 
     function applyOwnerSubView(subview) {
-        const settingsCard = document.getElementById("owner-settings-card");
-        const dashboardSections = document.getElementById("owner-main-sections");
+        const dashView = document.getElementById("owner-dashboard-view");
+        const addFishView = document.getElementById("owner-add-fish-view");
+        const ordersView = document.getElementById("owner-orders-view");
+        const settingsView = document.getElementById("owner-settings-view");
+
         const dashBtn = document.getElementById("menu-dashboard-btn");
+        const addFishBtn = document.getElementById("menu-add-fish-btn");
+        const ordersBtn = document.getElementById("menu-orders-btn");
         const setBtn = document.getElementById("menu-settings-btn");
         const pageTitle = document.getElementById("main-page-title");
 
-        if (subview === "settings") {
+        [dashView, addFishView, ordersView, settingsView].forEach(v => v.classList.remove("show"));
+        [dashBtn, addFishBtn, ordersBtn, setBtn].forEach(b => b.classList.remove("active"));
+
+        if (subview === "add-fish") {
+            addFishView.classList.add("show");
+            addFishBtn.classList.add("active");
+            pageTitle.textContent = "➕ Add New Fish";
+        } else if (subview === "orders") {
+            ordersView.classList.add("show");
+            ordersBtn.classList.add("active");
+            pageTitle.textContent = "📦 Orders";
+            loadOrders();
+        } else if (subview === "settings") {
             document.getElementById("setting-otp").value = "";
             resetPasswordField("setting-password", "toggle-setting-password-btn");
             document.getElementById("otp-send-msg").textContent = "";
             document.getElementById("settings-msg").textContent = "";
             loadOwnerSettingsData();
 
-            dashboardSections.classList.add("hidden");
-            settingsCard.classList.add("show");
+            settingsView.classList.add("show");
             setBtn.classList.add("active");
-            dashBtn.classList.remove("active");
             pageTitle.textContent = "⚙️ Owner Settings";
         } else {
-            settingsCard.classList.remove("show");
-            dashboardSections.classList.remove("hidden");
+            dashView.classList.add("show");
             dashBtn.classList.add("active");
-            setBtn.classList.remove("active");
             pageTitle.textContent = "Owner Dashboard";
             loadAdminFishes();
-            loadOrders();
         }
     }
 
-    function openDashboardFromMenu() {
+    function openMenuRoute(subview) {
         document.getElementById("side-menu-backdrop").classList.remove("show");
         document.getElementById("side-menu-drawer").classList.remove("open");
         if (isSideMenuPushed) {
             isSideMenuPushed = false;
-            navigateToAppRoute("owner", "dashboard", "replace");
+            navigateToAppRoute("owner", subview, "replace");
         } else {
-            navigateToAppRoute("owner", "dashboard", "push");
-        }
-    }
-
-    function openSettingsFromMenu() {
-        document.getElementById("side-menu-backdrop").classList.remove("show");
-        document.getElementById("side-menu-drawer").classList.remove("open");
-        if (isSideMenuPushed) {
-            isSideMenuPushed = false;
-            navigateToAppRoute("owner", "settings", "replace");
-        } else {
-            navigateToAppRoute("owner", "settings", "push");
+            navigateToAppRoute("owner", subview, "push");
         }
     }
 
@@ -1411,7 +1426,7 @@
         navigateToAppRoute("customer", "dashboard", "push");
     }
 
-    function lockOwnerPage() {
+    function logoutOwner() {
         document.getElementById("side-menu-backdrop").classList.remove("show");
         document.getElementById("side-menu-drawer").classList.remove("open");
         isSideMenuPushed = false;
@@ -1428,7 +1443,6 @@
         const menuBtn = document.getElementById("owner-menu-btn");
         const loginBtn = document.getElementById("corner-login-btn");
         const backBtn = document.getElementById("corner-back-btn");
-        const lockBtn = document.getElementById("corner-lock-btn");
         const pageTitle = document.getElementById("main-page-title");
 
         if (showOwnerOnly) {
@@ -1437,7 +1451,6 @@
             menuBtn.style.display = "inline-flex";
             loginBtn.style.display = "none";
             backBtn.style.display = "inline-flex";
-            lockBtn.style.display = "inline-flex";
             applyOwnerSubView(subview);
             window.scrollTo({ top: 0, behavior: "smooth" });
         } else {
@@ -1446,7 +1459,6 @@
             menuBtn.style.display = "none";
             loginBtn.style.display = "inline-flex";
             backBtn.style.display = "none";
-            lockBtn.style.display = "none";
             pageTitle.textContent = "🐟 Ananda Fish Shop";
             loadFishes(true);
             window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1774,13 +1786,13 @@
             document.getElementById("fish-price").value = "";
             document.getElementById("fish-qty").value = "";
             fileInput.value = "";
-            await loadAdminFishes();
             await loadFishes(true);
+            navigateToAppRoute("owner", "dashboard", "push");
         } catch (err) {
             alert("❌ আপডেট এরর: " + err.message);
         } finally {
             btn.disabled = false;
-            btn.textContent = "নতুন মাছ যোগ করুন";
+            btn.textContent = "✅ নতুন মাছ যোগ করুন";
         }
     }
 
@@ -1828,8 +1840,8 @@
 
         if (isLoggedIn && savedView === "owner") {
             history.pushState({ appView: "owner", ownerSubview: "dashboard" }, "", "#owner-dashboard");
-            if (savedSubview === "settings") {
-                history.pushState({ appView: "owner", ownerSubview: "settings" }, "", "#owner-settings");
+            if (savedSubview !== "dashboard") {
+                history.pushState({ appView: "owner", ownerSubview: savedSubview }, "", getHashForState("owner", savedSubview));
             }
             renderPageMode("owner", savedSubview);
         } else {
