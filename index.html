@@ -3,162 +3,224 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Ananda Fish Shop</title>
+    <title>🐟 তাজা মাছের দোকান — DEV3 Motion</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
     <style>
+        @import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
         * {
             box-sizing: border-box;
         }
+
         body {
-            font-family: 'Segoe UI', Arial, sans-serif;
-            background: #eef5fc;
+            font-family: 'Hind Siliguri', 'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif;
+            background-color: #070b14;
+            background-image:
+                linear-gradient(to right, rgba(148, 163, 184, 0.05) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
+            background-size: 40px 40px;
             margin: 0;
             padding: 12px;
-            color: #1f2937;
+            color: #e2e8f0;
+            overflow-x: hidden;
+            position: relative;
         }
+
+        /* DEV3 Motion Ambient Glow Orbs */
+        .motion-orb {
+            position: fixed;
+            border-radius: 9999px;
+            filter: blur(115px);
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.36;
+        }
+
+        .orb-cyan {
+            width: 340px;
+            height: 340px;
+            background: radial-gradient(circle, #0ea5e9 0%, #2563eb 70%, transparent 100%);
+            top: -80px;
+            left: -80px;
+        }
+
+        .orb-violet {
+            width: 380px;
+            height: 380px;
+            background: radial-gradient(circle, #8b5cf6 0%, #4f46e5 70%, transparent 100%);
+            bottom: -100px;
+            right: -90px;
+        }
+
         .container {
+            position: relative;
+            z-index: 1;
             max-width: 1050px;
             margin: auto;
-            background: #ffffff;
+            background: rgba(15, 23, 42, 0.78);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
             padding: 16px;
-            border-radius: 14px;
-            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.07);
+            border-radius: 18px;
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
         }
+
         .top-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
             gap: 10px;
-            margin-bottom: 12px;
+            margin-bottom: 14px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.14);
         }
+
         .header-left {
             display: flex;
             align-items: center;
             gap: 8px;
             min-width: 0;
         }
-        .brand-logo {
-            width: 40px;
-            height: 40px;
-            object-fit: cover;
-            border-radius: 8px;
-            background: #07132b;
-            border: 1px solid #1e3a8a;
-            flex-shrink: 0;
-        }
+
         .three-dot-btn {
             display: none;
             align-items: center;
             justify-content: center;
             width: 38px;
             height: 38px;
-            border-radius: 8px;
-            border: 1px solid #cbd5e1;
-            background: #f8fafc;
-            color: #0f172a;
+            border-radius: 10px;
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            background: rgba(30, 41, 59, 0.8);
+            color: #f8fafc;
             font-size: 20px;
             font-weight: bold;
             cursor: pointer;
             flex-shrink: 0;
+            transition: transform 0.18s ease, background 0.2s ease, border-color 0.2s ease;
             -webkit-tap-highlight-color: transparent;
         }
+
         .three-dot-btn:hover {
-            background: #e2e8f0;
+            background: rgba(51, 65, 85, 0.95);
+            border-color: #38bdf8;
+            transform: scale(1.04);
         }
+
         h1 {
             margin: 0;
-            color: #005bb5;
+            background: linear-gradient(90deg, #7dd3fc 0%, #38bdf8 50%, #c084fc 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
             font-size: 20px;
+            font-weight: 700;
             line-height: 1.25;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
         }
+
         .header-actions {
             display: flex;
             align-items: center;
             gap: 6px;
             flex-shrink: 0;
         }
+
         .corner-login-btn {
             display: inline-flex;
             align-items: center;
             justify-content: center;
             gap: 5px;
-            background: #1e293b;
+            background: linear-gradient(135deg, #0284c7 0%, #4f46e5 100%);
             color: #ffffff;
-            border: none;
+            border: 1px solid rgba(125, 211, 252, 0.28);
             font-size: 13px;
             font-weight: bold;
             padding: 8px 12px;
             min-height: 38px;
-            border-radius: 8px;
+            border-radius: 10px;
             cursor: pointer;
             white-space: nowrap;
+            transition: transform 0.18s ease, box-shadow 0.25s ease;
             -webkit-tap-highlight-color: transparent;
         }
+
         .corner-login-btn:hover {
-            background: #0f172a;
+            transform: translateY(-1px);
+            box-shadow: 0 8px 20px rgba(56, 189, 248, 0.28);
         }
+
         .corner-back-btn {
             display: inline-flex;
             align-items: center;
             justify-content: center;
             gap: 4px;
-            background: #005bb5;
+            background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
             color: #ffffff;
             border: none;
             font-size: 13px;
             font-weight: bold;
             padding: 8px 10px;
             min-height: 38px;
-            border-radius: 8px;
+            border-radius: 10px;
             cursor: pointer;
             white-space: nowrap;
+            transition: transform 0.18s ease;
         }
+
+        .corner-back-btn:hover {
+            transform: translateY(-1px);
+        }
+
         .corner-lock-btn {
             display: inline-flex;
             align-items: center;
             justify-content: center;
             gap: 4px;
-            background: #dc2626;
+            background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);
             color: #ffffff;
             border: none;
             font-size: 13px;
             font-weight: bold;
             padding: 8px 10px;
             min-height: 38px;
-            border-radius: 8px;
+            border-radius: 10px;
             cursor: pointer;
             white-space: nowrap;
+            transition: transform 0.18s ease;
         }
+
+        .corner-lock-btn:hover {
+            transform: translateY(-1px);
+        }
+
         .customer-view {
             display: block;
         }
+
         .customer-view.hidden {
             display: none;
         }
+
         h2 {
-            color: #1f2937;
-            border-bottom: 2px solid #005bb5;
+            color: #f1f5f9;
+            border-bottom: 2px solid rgba(56, 189, 248, 0.45);
             padding-bottom: 6px;
-            margin: 20px 0 12px;
+            margin: 22px 0 14px;
             font-size: 18px;
+            font-weight: 700;
         }
+
         .fish-grid {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
             gap: 12px;
         }
+
         @media (min-width: 640px) {
             body {
                 padding: 20px;
             }
             .container {
                 padding: 24px;
-            }
-            .brand-logo {
-                width: 44px;
-                height: 44px;
             }
             h1 {
                 font-size: 25px;
@@ -172,34 +234,45 @@
                 gap: 16px;
             }
         }
+
         .fish-card {
-            border: 1px solid #d7e5f5;
-            border-radius: 12px;
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            border-radius: 14px;
             padding: 10px;
-            background: #fafcff;
+            background: rgba(2, 6, 23, 0.65);
             text-align: center;
-            transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease, background 0.22s ease;
             cursor: pointer;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
             -webkit-tap-highlight-color: transparent;
         }
+
+        .fish-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(56, 189, 248, 0.45);
+            box-shadow: 0 12px 24px rgba(2, 6, 23, 0.65);
+        }
+
         .fish-card:active {
             transform: scale(0.98);
         }
+
         .fish-card.selected {
-            border: 2px solid #005bb5;
-            background: #eaf3ff;
-            box-shadow: 0 3px 10px rgba(0, 91, 181, 0.15);
+            border: 2px solid #38bdf8;
+            background: rgba(14, 165, 233, 0.14);
+            box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.15), 0 12px 24px rgba(2, 6, 23, 0.6);
         }
+
         .fish-card img {
             width: 100%;
             height: 115px;
             object-fit: cover;
-            border-radius: 8px;
-            background: #e5e7eb;
+            border-radius: 10px;
+            background: #1e293b;
         }
+
         @media (min-width: 640px) {
             .fish-card {
                 padding: 14px;
@@ -208,174 +281,151 @@
                 height: 135px;
             }
         }
+
         .fish-name {
-            font-weight: bold;
+            font-weight: 700;
             font-size: 15px;
-            margin: 8px 0 4px;
+            margin: 9px 0 4px;
             line-height: 1.25;
+            color: #f8fafc;
         }
+
         .fish-price {
-            color: #005bb5;
-            font-weight: bold;
+            color: #38bdf8;
+            font-weight: 700;
             font-size: 14px;
         }
+
         .fish-stock {
             font-size: 12px;
-            color: #4b5563;
+            color: #94a3b8;
             margin-top: 3px;
         }
 
-        /* Skeleton Base Loading */
-        .skeleton-box {
-            background: linear-gradient(90deg, #e2ebf5 25%, #f3f7fc 50%, #e2ebf5 75%);
-            background-size: 200% 100%;
-            animation: skeleton-shimmer 1.3s infinite ease-in-out;
-            border-radius: 8px;
-        }
-        .skeleton-card {
-            border: 1px solid #dce8f5;
-            border-radius: 12px;
-            padding: 10px;
-            background: #fafcff;
-            pointer-events: none;
-        }
-        .skeleton-img {
-            width: 100%;
-            height: 115px;
-            border-radius: 8px;
-            margin-bottom: 10px;
-        }
-        @media (min-width: 640px) {
-            .skeleton-card {
-                padding: 14px;
-            }
-            .skeleton-img {
-                height: 135px;
-            }
-        }
-        .skeleton-line {
-            height: 14px;
-            margin: 0 auto 8px;
-            width: 85%;
-        }
-        .skeleton-line.sm {
-            width: 60%;
-            height: 12px;
-        }
-        .skeleton-line.xs {
-            width: 48%;
-            height: 11px;
-            margin-bottom: 0;
-        }
-        .skeleton-row-bar {
-            height: 18px;
-            width: 100%;
-        }
-        @keyframes skeleton-shimmer {
-            0% {
-                background-position: 200% 0;
-            }
-            100% {
-                background-position: -200% 0;
-            }
+        .order-box {
+            background: rgba(2, 6, 23, 0.65);
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            padding: 14px;
+            border-radius: 14px;
         }
 
-        .order-box {
-            background: #f6faff;
-            border: 1px solid #d5e3f5;
-            padding: 14px;
-            border-radius: 12px;
-        }
         @media (min-width: 640px) {
             .order-box {
                 padding: 18px;
             }
         }
+
         .form-grid {
             display: grid;
             grid-template-columns: 1fr;
             gap: 12px;
         }
+
         @media (min-width: 640px) {
             .form-grid {
                 grid-template-columns: repeat(2, 1fr);
             }
         }
+
         label {
             display: block;
             font-size: 14px;
-            font-weight: bold;
+            font-weight: 600;
             margin-bottom: 5px;
+            color: #cbd5e1;
         }
+
         input, select {
             width: 100%;
             min-height: 44px;
             padding: 10px 12px;
-            border: 1px solid #b8c7d9;
-            border-radius: 8px;
+            border: 1px solid rgba(148, 163, 184, 0.24);
+            border-radius: 10px;
             font-size: 16px;
-            background: #fff;
-            color: #111827;
+            background: rgba(15, 23, 42, 0.9);
+            color: #f8fafc;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
         }
+
+        input::placeholder {
+            color: #64748b;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #38bdf8;
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+        }
+
         .estimate-box {
-            margin-top: 12px;
-            padding: 10px 12px;
-            background: #e8f2fc;
-            border-radius: 8px;
-            font-weight: bold;
-            color: #004c99;
+            margin-top: 14px;
+            padding: 12px 14px;
+            background: rgba(14, 165, 233, 0.14);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            border-radius: 10px;
+            font-weight: 700;
+            color: #7dd3fc;
             font-size: 15px;
         }
+
         .submit-btn {
             margin-top: 14px;
             width: 100%;
             min-height: 48px;
-            background: #28a745;
+            background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
             color: #fff;
             border: none;
             border-radius: 10px;
             font-size: 16px;
-            font-weight: bold;
+            font-weight: 700;
             cursor: pointer;
+            transition: transform 0.18s ease, box-shadow 0.25s ease;
             -webkit-tap-highlight-color: transparent;
         }
+
         @media (min-width: 640px) {
             .submit-btn {
                 width: auto;
                 padding: 12px 24px;
             }
         }
+
         .submit-btn:hover {
-            background: #218838;
+            transform: translateY(-1px);
+            box-shadow: 0 10px 24px rgba(34, 197, 94, 0.3);
         }
+
         .result-msg {
             margin-top: 12px;
-            font-weight: bold;
+            font-weight: 700;
             font-size: 15px;
             line-height: 1.4;
         }
+
         .empty-msg {
             grid-column: 1 / -1;
             text-align: center;
             padding: 24px;
-            color: #6b7280;
-            background: #f9fafb;
-            border-radius: 10px;
+            color: #94a3b8;
+            background: rgba(2, 6, 23, 0.6);
+            border: 1px dashed rgba(148, 163, 184, 0.25);
+            border-radius: 12px;
         }
 
         /* Left Side Menu (Drawer) */
         .side-menu-backdrop {
             position: fixed;
             inset: 0;
-            background: rgba(15, 23, 42, 0.45);
-            backdrop-filter: blur(3px);
-            -webkit-backdrop-filter: blur(3px);
+            background: rgba(2, 6, 23, 0.65);
+            backdrop-filter: blur(4px);
             display: none;
             z-index: 1100;
         }
+
         .side-menu-backdrop.show {
             display: block;
         }
+
         .side-menu-drawer {
             position: fixed;
             top: 0;
@@ -383,40 +433,46 @@
             width: 260px;
             max-width: 80vw;
             height: 100%;
-            background: #ffffff;
-            box-shadow: 4px 0 24px rgba(0, 0, 0, 0.18);
+            background: #0f172a;
+            border-right: 1px solid rgba(148, 163, 184, 0.18);
+            box-shadow: 4px 0 28px rgba(0, 0, 0, 0.55);
             z-index: 1150;
-            transition: left 0.22s ease;
+            transition: left 0.24s cubic-bezier(0.22, 1, 0.36, 1);
             display: flex;
             flex-direction: column;
             padding: 16px;
         }
+
         .side-menu-drawer.open {
             left: 0;
         }
+
         .side-menu-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            border-bottom: 1px solid #e2e8f0;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.16);
             padding-bottom: 12px;
             margin-bottom: 12px;
         }
+
         .side-menu-header span {
-            font-weight: bold;
+            font-weight: 700;
             font-size: 17px;
-            color: #005bb5;
+            color: #38bdf8;
         }
+
         .side-menu-close {
-            background: #f1f5f9;
-            border: none;
+            background: rgba(30, 41, 59, 0.9);
+            border: 1px solid rgba(148, 163, 184, 0.2);
             border-radius: 8px;
             width: 34px;
             height: 34px;
             font-size: 18px;
             cursor: pointer;
-            color: #334155;
+            color: #e2e8f0;
         }
+
         .side-menu-item {
             display: flex;
             align-items: center;
@@ -425,89 +481,96 @@
             min-height: 46px;
             padding: 10px 12px;
             margin-bottom: 8px;
-            border: none;
+            border: 1px solid transparent;
             border-radius: 10px;
-            background: #f8fafc;
-            color: #1e293b;
+            background: rgba(30, 41, 59, 0.55);
+            color: #e2e8f0;
             font-size: 15px;
-            font-weight: bold;
+            font-weight: 700;
             text-align: left;
             cursor: pointer;
-        }
-        .side-menu-item:hover, .side-menu-item.active {
-            background: #e0f2fe;
-            color: #0369a1;
+            transition: background 0.2s ease, border-color 0.2s ease;
         }
 
-        /* Owner Login Modal with Soft Outside Blur */
+        .side-menu-item:hover, .side-menu-item.active {
+            background: rgba(14, 165, 233, 0.18);
+            border-color: rgba(56, 189, 248, 0.4);
+            color: #7dd3fc;
+        }
+
+        /* Owner Login Modal */
         .modal-backdrop {
             position: fixed;
             inset: 0;
-            background: rgba(15, 23, 42, 0.42);
-            backdrop-filter: blur(0px);
-            -webkit-backdrop-filter: blur(0px);
+            background: rgba(2, 6, 23, 0.72);
+            backdrop-filter: blur(6px);
             display: none;
             align-items: center;
             justify-content: center;
             padding: 16px;
             z-index: 1000;
-            transition: backdrop-filter 0.22s ease, background 0.22s ease;
         }
+
         .modal-backdrop.show {
             display: flex;
-            background: rgba(15, 23, 42, 0.5);
-            backdrop-filter: blur(5px);
-            -webkit-backdrop-filter: blur(5px);
         }
+
         .modal-card {
             width: 100%;
             max-width: 370px;
-            background: #ffffff;
-            border-radius: 14px;
+            background: #0f172a;
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            border-radius: 16px;
             padding: 22px;
-            box-shadow: 0 14px 36px rgba(15, 23, 42, 0.32);
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.65);
             text-align: left;
         }
+
         .modal-card h3 {
             margin: 0 0 6px;
-            color: #005bb5;
+            color: #38bdf8;
             font-size: 20px;
             text-align: center;
         }
+
         .modal-field {
             margin-top: 10px;
         }
+
         .modal-actions {
             display: flex;
             gap: 10px;
             margin-top: 14px;
         }
+
         .modal-btn-primary {
             flex: 1;
             min-height: 44px;
-            background: #005bb5;
+            background: linear-gradient(135deg, #0ea5e9 0%, #4f46e5 100%);
             color: #fff;
             border: none;
-            border-radius: 8px;
+            border-radius: 10px;
             font-size: 15px;
-            font-weight: bold;
+            font-weight: 700;
             cursor: pointer;
         }
+
         .modal-btn-cancel {
             min-height: 44px;
             padding: 0 14px;
-            background: #e5e7eb;
-            color: #1f2937;
+            background: #334155;
+            color: #f1f5f9;
             border: none;
-            border-radius: 8px;
+            border-radius: 10px;
             font-size: 15px;
-            font-weight: bold;
+            font-weight: 700;
             cursor: pointer;
         }
+
         .login-error {
-            color: #dc2626;
+            color: #f87171;
             font-size: 13px;
-            font-weight: bold;
+            font-weight: 700;
             min-height: 18px;
             margin-top: 8px;
             text-align: center;
@@ -518,36 +581,43 @@
             display: none;
             margin-top: 8px;
         }
+
         .owner-page.show {
             display: block;
         }
+
         .owner-page-banner {
-            background: #eff6ff;
-            border: 1px solid #bfdbfe;
-            color: #1e3a8a;
+            background: rgba(14, 165, 233, 0.14);
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            color: #bae6fd;
             padding: 10px 14px;
             border-radius: 10px;
             font-size: 14px;
-            font-weight: bold;
+            font-weight: 700;
             margin-bottom: 14px;
         }
+
         .settings-card {
             display: none;
-            background: #f8fafc;
-            border: 1px solid #cbd5e1;
-            border-radius: 12px;
+            background: rgba(2, 6, 23, 0.65);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            border-radius: 14px;
             padding: 16px;
             margin-bottom: 18px;
         }
+
         .settings-card.show {
             display: block;
         }
+
         .owner-main-sections {
             display: block;
         }
+
         .owner-main-sections.hidden {
             display: none;
         }
+
         .settings-header {
             display: flex;
             justify-content: space-between;
@@ -555,23 +625,27 @@
             gap: 8px;
             margin-bottom: 10px;
         }
+
         .settings-header h3 {
             margin: 0;
-            color: #005bb5;
+            color: #38bdf8;
             font-size: 18px;
         }
+
         .security-step-box {
-            background: #ffffff;
-            border: 1px solid #dbeafe;
-            border-radius: 10px;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            border-radius: 12px;
             padding: 12px;
             margin-top: 10px;
         }
+
         .email-row {
             display: flex;
             flex-direction: column;
             gap: 8px;
         }
+
         @media (min-width: 640px) {
             .email-row {
                 flex-direction: row;
@@ -581,117 +655,141 @@
                 flex: 1;
             }
         }
+
         .locked-email-input {
-            background: #f1f5f9 !important;
-            color: #0f172a !important;
-            font-weight: bold;
-            border: 1px solid #94a3b8 !important;
+            background: rgba(30, 41, 59, 0.95) !important;
+            color: #e2e8f0 !important;
+            font-weight: 700;
+            border: 1px solid rgba(148, 163, 184, 0.3) !important;
         }
+
         .send-otp-btn {
             min-height: 44px;
             padding: 10px 16px;
-            background: #005bb5;
+            background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
             color: #ffffff;
             border: none;
-            border-radius: 8px;
+            border-radius: 10px;
             font-size: 14px;
-            font-weight: bold;
+            font-weight: 700;
             cursor: pointer;
             white-space: nowrap;
         }
+
         .send-otp-btn:disabled {
             opacity: 0.6;
             cursor: not-allowed;
         }
+
         .otp-input {
             letter-spacing: 6px;
             font-size: 20px;
-            font-weight: bold;
+            font-weight: 700;
             text-align: center;
         }
+
         .hint {
             font-size: 13px;
-            color: #4b5563;
+            color: #94a3b8;
             margin: 6px 0 10px;
             line-height: 1.4;
         }
+
         .add-form-grid {
             display: grid;
             grid-template-columns: 1fr;
             gap: 8px;
         }
+
         @media (min-width: 768px) {
             .add-form-grid {
                 grid-template-columns: 2fr 1fr 1fr;
                 gap: 10px;
             }
-            .edit-input-name { width: 150px; font-weight: bold; }
+            .edit-input-name { width: 150px; font-weight: 700; }
             .edit-input-num { width: 85px; }
         }
+
         button.action-btn {
             min-height: 44px;
             padding: 10px 16px;
             margin: 4px 2px;
-            border-radius: 8px;
-            background: #28a745;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
             color: white;
             border: none;
             cursor: pointer;
-            font-weight: bold;
+            font-weight: 700;
             font-size: 15px;
+            transition: transform 0.16s ease;
         }
+
+        button.action-btn:hover {
+            transform: translateY(-1px);
+        }
+
         .photo-btn {
             display: inline-flex;
             align-items: center;
             justify-content: center;
             min-height: 36px;
-            background: #0066cc;
+            background: #0284c7;
             color: white;
             padding: 6px 10px;
-            border-radius: 6px;
+            border-radius: 8px;
             font-size: 13px;
             cursor: pointer;
             margin-top: 6px;
-            font-weight: bold;
+            font-weight: 700;
         }
+
         .photo-cell { text-align: center; }
+
         .fish-thumb {
             width: 54px;
             height: 54px;
             border-radius: 8px;
             object-fit: cover;
-            background: #eee;
+            background: #1e293b;
             display: block;
             margin: auto;
         }
+
         .toggle-chk {
             width: 24px;
             height: 24px;
             cursor: pointer;
-            accent-color: #28a745;
+            accent-color: #22c55e;
         }
-        .status-on { color: #1e7e34; font-weight: bold; font-size: 13px; }
-        .status-off { color: #dc3545; font-weight: bold; font-size: 13px; }
-        .badge-call { background: #ff9800; color: white; padding: 4px 8px; border-radius: 5px; font-size: 12px; display: inline-block; }
-        .badge-app { background: #0066cc; color: white; padding: 4px 8px; border-radius: 5px; font-size: 12px; display: inline-block; }
+
+        .status-on { color: #4ade80; font-weight: 700; font-size: 13px; }
+        .status-off { color: #f87171; font-weight: 700; font-size: 13px; }
+        .badge-call { background: #d97706; color: white; padding: 4px 8px; border-radius: 6px; font-size: 12px; display: inline-block; }
+        .badge-app { background: #0284c7; color: white; padding: 4px 8px; border-radius: 6px; font-size: 12px; display: inline-block; }
 
         table {
             width: 100%;
             border-collapse: collapse;
             margin-top: 10px;
-            background: #ffffff;
+            background: rgba(15, 23, 42, 0.85);
+            border-radius: 10px;
+            overflow: hidden;
         }
+
         th, td {
-            border: 1px solid #ddd;
+            border: 1px solid rgba(148, 163, 184, 0.16);
             padding: 9px;
             text-align: left;
             vertical-align: middle;
+            color: #e2e8f0;
         }
+
         th {
-            background: #0066cc;
-            color: white;
+            background: rgba(3, 105, 161, 0.85);
+            color: #f8fafc;
             font-size: 14px;
         }
+
         @media (max-width: 767px) {
             table, thead, tbody, tr, th, td {
                 display: block;
@@ -699,15 +797,15 @@
             }
             thead { display: none; }
             tr {
-                border: 1px solid #cbd5e1;
-                border-radius: 10px;
+                border: 1px solid rgba(148, 163, 184, 0.22);
+                border-radius: 12px;
                 margin-bottom: 12px;
                 padding: 10px;
-                background: #ffffff;
+                background: rgba(15, 23, 42, 0.9);
             }
             td {
                 border: none;
-                border-bottom: 1px dashed #e5e7eb;
+                border-bottom: 1px dashed rgba(148, 163, 184, 0.16);
                 padding: 8px 4px;
                 display: flex;
                 justify-content: space-between;
@@ -720,8 +818,8 @@
             }
             td::before {
                 content: attr(data-label);
-                font-weight: bold;
-                color: #374151;
+                font-weight: 700;
+                color: #94a3b8;
                 font-size: 13px;
                 flex-shrink: 0;
             }
@@ -731,12 +829,14 @@
     </style>
 </head>
 <body>
-<div class="container">
+<div class="motion-orb orb-cyan"></div>
+<div class="motion-orb orb-violet"></div>
+
+<div class="container" id="main-container">
     <div class="top-header">
         <div class="header-left">
             <button type="button" class="three-dot-btn" id="owner-menu-btn" aria-label="Menu" onclick="openSideMenu()">⋮</button>
-            <img src="/logo.jpg" alt="Ananda Fish Shop Logo" class="brand-logo" onerror="this.style.display='none'">
-            <h1 id="main-page-title">Ananda Fish Shop</h1>
+            <h1 id="main-page-title">🐟 তাজা মাছের দোকান</h1>
         </div>
         <div class="header-actions">
             <button type="button" class="corner-login-btn" id="corner-login-btn" onclick="openOwnerLoginModal()">🔑 Login</button>
@@ -851,7 +951,7 @@
             <button class="action-btn" id="add-fish-btn" type="button" onclick="addNewFish()" style="width:100%;">নতুন মাছ যোগ করুন</button>
 
             <h2>৩. আগত অর্ডারসমূহ</h2>
-            <button class="action-btn" type="button" onclick="loadOrders()" style="background:#0066cc;">রিফ্রেশ অর্ডার</button>
+            <button class="action-btn" type="button" onclick="loadOrders()" style="background:linear-gradient(135deg,#0284c7,#2563eb);">রিফ্রেশ অর্ডার</button>
             <table>
                 <thead>
                     <tr>
@@ -884,7 +984,7 @@
 <div class="modal-backdrop" id="owner-login-modal">
     <div class="modal-card">
         <h3>🔑 Owner Login</h3>
-        <p style="color:#4b5563; font-size:13px; margin:0 0 8px; text-align:center;">Username এবং Password দিয়ে Owner Page-এ যান</p>
+        <p style="color:#94a3b8; font-size:13px; margin:0 0 8px; text-align:center;">Username এবং Password দিয়ে Owner Page-এ যান</p>
         <div class="modal-field">
             <label for="owner-username-input">Username</label>
             <input type="text" id="owner-username-input" autocomplete="username" placeholder="Username লিখুন" onkeydown="if(event.key==='Enter') document.getElementById('owner-password-input').focus()">
@@ -911,34 +1011,44 @@
 
     let currentFishes = [];
     let lastSnapshot = "";
-    let hasLoadedFishesOnce = false;
 
-    function renderFishSkeleton(count = 4) {
-        const grid = document.getElementById("fish-list");
-        let html = "";
-        for (let i = 0; i < count; i++) {
-            html += `
-                <div class="skeleton-card" aria-hidden="true">
-                    <div class="skeleton-box skeleton-img"></div>
-                    <div class="skeleton-box skeleton-line"></div>
-                    <div class="skeleton-box skeleton-line sm"></div>
-                    <div class="skeleton-box skeleton-line xs"></div>
-                </div>
-            `;
-        }
-        grid.innerHTML = html;
+    function initDev3Motion() {
+        if (typeof gsap === "undefined") return;
+        gsap.from("#main-container", {
+            y: 22,
+            opacity: 0,
+            duration: 0.65,
+            ease: "power3.out",
+            clearProps: "transform"
+        });
+        gsap.to(".orb-cyan", {
+            x: 32,
+            y: 24,
+            duration: 6.5,
+            repeat: -1,
+            yoyo: true,
+            ease: "sine.inOut"
+        });
+        gsap.to(".orb-violet", {
+            x: -36,
+            y: -28,
+            duration: 7.5,
+            repeat: -1,
+            yoyo: true,
+            ease: "sine.inOut"
+        });
     }
 
-    function renderTableSkeleton(tbody, cols, rows = 3) {
-        let html = "";
-        for (let r = 0; r < rows; r++) {
-            html += `<tr>`;
-            for (let c = 0; c < cols; c++) {
-                html += `<td><div class="skeleton-box skeleton-row-bar"></div></td>`;
-            }
-            html += `</tr>`;
-        }
-        tbody.innerHTML = html;
+    function animateFishCards() {
+        if (typeof gsap === "undefined") return;
+        gsap.from(".fish-card", {
+            y: 14,
+            opacity: 0,
+            duration: 0.45,
+            stagger: 0.05,
+            ease: "power2.out",
+            clearProps: "transform"
+        });
     }
 
     function openSideMenu() {
@@ -1021,15 +1131,15 @@
             });
             const data = await res.json();
             if (!res.ok) {
-                msgEl.style.color = "#dc2626";
+                msgEl.style.color = "#f87171";
                 msgEl.textContent = "❌ " + (data.detail || "কোড পাঠানো যায়নি");
                 return;
             }
-            msgEl.style.color = "#1e7e34";
+            msgEl.style.color = "#4ade80";
             msgEl.textContent = data.message;
             document.getElementById("setting-otp").focus();
         } catch (err) {
-            msgEl.style.color = "#dc2626";
+            msgEl.style.color = "#f87171";
             msgEl.textContent = "❌ সার্ভারের সাথে কানেক্ট করা যাচ্ছে না।";
         } finally {
             btn.disabled = false;
@@ -1045,7 +1155,7 @@
         const msgEl = document.getElementById("settings-msg");
 
         if (!otpVal || !newUser || !newPass) {
-            msgEl.style.color = "#dc2626";
+            msgEl.style.color = "#f87171";
             msgEl.textContent = "❌ ৬ সংখ্যার কোড, নতুন Username ও Password সবগুলো দিন।";
             return;
         }
@@ -1066,16 +1176,16 @@
             });
             const data = await res.json();
             if (!res.ok) {
-                msgEl.style.color = "#dc2626";
+                msgEl.style.color = "#f87171";
                 msgEl.textContent = data.detail || "❌ ভেরিফিকেশন ব্যর্থ হয়েছে।";
                 return;
             }
-            msgEl.style.color = "#1e7e34";
+            msgEl.style.color = "#4ade80";
             msgEl.textContent = data.message;
             document.getElementById("setting-otp").value = "";
             document.getElementById("setting-password").value = "";
         } catch (err) {
-            msgEl.style.color = "#dc2626";
+            msgEl.style.color = "#f87171";
             msgEl.textContent = "❌ সার্ভার এরর: " + err.message;
         } finally {
             btn.disabled = false;
@@ -1175,8 +1285,8 @@
             loginBtn.style.display = "inline-flex";
             backBtn.style.display = "none";
             lockBtn.style.display = isLoggedIn ? "inline-flex" : "none";
-            pageTitle.textContent = "Ananda Fish Shop";
-            loadFishes(!hasLoadedFishesOnce);
+            pageTitle.textContent = "🐟 তাজা মাছের দোকান";
+            loadFishes(true);
             window.scrollTo({ top: 0, behavior: "smooth" });
         }
     }
@@ -1263,12 +1373,10 @@
 
         highlightSelectedCard(selectEl.value);
         updateEstimate();
+        animateFishCards();
     }
 
-    async function loadFishes(showSkeleton = false) {
-        if (showSkeleton || !hasLoadedFishesOnce) {
-            renderFishSkeleton(4);
-        }
+    async function loadFishes(forceRender = false) {
         try {
             const res = await fetch(`${API_URL}/fishes?t=${Date.now()}`, { cache: "no-store" });
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -1277,15 +1385,11 @@
             const snapshot = JSON.stringify(fishes);
 
             currentFishes = fishes;
-            if (!hasLoadedFishesOnce || snapshot !== lastSnapshot) {
+            if (forceRender || snapshot !== lastSnapshot) {
                 lastSnapshot = snapshot;
-                hasLoadedFishesOnce = true;
                 renderFishes(fishes);
             }
         } catch (err) {
-            if (!hasLoadedFishesOnce) {
-                document.getElementById("fish-list").innerHTML = `<div class="empty-msg">মাছের তালিকা লোড করা যাচ্ছে না। একটু পর আবার চেষ্টা করুন।</div>`;
-            }
             console.error("Sync error:", err);
         }
     }
@@ -1299,7 +1403,7 @@
         const resultEl = document.getElementById("order-result");
 
         if (!phone || !fishName || isNaN(qty) || qty <= 0) {
-            resultEl.style.color = "#dc3545";
+            resultEl.style.color = "#f87171";
             resultEl.textContent = "❌ দয়া করে মোবাইল নম্বর, মাছ এবং সঠিক পরিমাণ দিন।";
             return;
         }
@@ -1319,15 +1423,15 @@
             });
             const data = await res.json();
             if (!res.ok) {
-                resultEl.style.color = "#dc3545";
+                resultEl.style.color = "#f87171";
                 resultEl.textContent = "❌ " + (data.detail || "অর্ডার সফল হয়নি");
                 return;
             }
-            resultEl.style.color = "#1e7e34";
+            resultEl.style.color = "#4ade80";
             resultEl.textContent = "✅ " + data.message;
-            await loadFishes(false);
+            await loadFishes(true);
         } catch (err) {
-            resultEl.style.color = "#dc3545";
+            resultEl.style.color = "#f87171";
             resultEl.textContent = "❌ সার্ভারের সাথে কানেক্ট করা যাচ্ছে না।";
         } finally {
             btn.disabled = false;
@@ -1336,7 +1440,6 @@
 
     async function loadAdminFishes() {
         const tbody = document.getElementById("admin-fish-table");
-        renderTableSkeleton(tbody, 7, 3);
         try {
             const res = await fetch(`${API_URL}/admin/fishes?t=${Date.now()}`, { cache: "no-store" });
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -1356,7 +1459,7 @@
                     : `<span class="status-off">❌ Unavailable (${f.quantity <= 0 ? 'Stock 0' : 'Hidden'})</span>`;
 
                 tbody.innerHTML += `
-                    <tr style="background: ${isActive ? '#ffffff' : '#fff5f5'};">
+                    <tr style="background: ${isActive ? 'rgba(15, 23, 42, 0.72)' : 'rgba(127, 29, 29, 0.22)'};">
                         <td data-label="Available" style="text-align:center;">
                             <input type="checkbox" class="toggle-chk" ${checked} onchange="toggleAvailability(${f.id}, this.checked)">
                         </td>
@@ -1377,7 +1480,7 @@
                     </tr>`;
             });
         } catch (err) {
-            tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:12px; color:#dc3545;">❌ লোড এরর: ${err.message}</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:12px; color:#f87171;">❌ লোড এরর: ${err.message}</td></tr>`;
         }
     }
 
@@ -1412,7 +1515,7 @@
             }
             alert("✅ মাছের নতুন ছবি সেভ হয়েছে!");
             await loadAdminFishes();
-            await loadFishes(false);
+            await loadFishes(true);
         } catch (err) {
             alert("❌ ছবি আপলোড এরর: " + err.message);
         } finally {
@@ -1448,7 +1551,7 @@
                 alert("✅ " + data.message);
             }
             await loadAdminFishes();
-            await loadFishes(false);
+            await loadFishes(true);
         } catch (err) {
             alert("❌ আপডেট এরর: " + err.message);
         }
@@ -1466,7 +1569,7 @@
                 alert(err.detail || "স্ট্যাটাস পরিবর্তন করা যায়নি");
             }
             await loadAdminFishes();
-            await loadFishes(false);
+            await loadFishes(true);
         } catch (err) {
             alert("❌ স্ট্যাটাস এরর: " + err.message);
         }
@@ -1517,7 +1620,7 @@
             document.getElementById("fish-qty").value = "";
             fileInput.value = "";
             await loadAdminFishes();
-            await loadFishes(false);
+            await loadFishes(true);
         } catch (err) {
             alert("❌ আপডেট এরর: " + err.message);
         } finally {
@@ -1528,7 +1631,6 @@
 
     async function loadOrders() {
         const tbody = document.getElementById("order-table");
-        renderTableSkeleton(tbody, 6, 2);
         try {
             const res = await fetch(`${API_URL}/admin/orders?t=${Date.now()}`, { cache: "no-store" });
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -1536,7 +1638,7 @@
             tbody.innerHTML = "";
 
             if (!data.orders || data.orders.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:12px; color:#555;">এখনো কোনো অর্ডার আসেনি।</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:12px; color:#94a3b8;">এখনো কোনো অর্ডার আসেনি।</td></tr>`;
                 return;
             }
 
@@ -1555,9 +1657,11 @@
                     </tr>`;
             });
         } catch (err) {
-            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:12px; color:#dc3545;">❌ অর্ডার লোড এরর: ${err.message}</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:12px; color:#f87171;">❌ অর্ডার লোড এরর: ${err.message}</td></tr>`;
         }
     }
+
+    initDev3Motion();
 
     const savedView = sessionStorage.getItem(VIEW_KEY) || "customer";
     if (sessionStorage.getItem(AUTH_KEY) === "true" && savedView === "owner") {
@@ -1574,7 +1678,7 @@
 
     document.addEventListener("visibilitychange", () => {
         if (!document.hidden && (sessionStorage.getItem(AUTH_KEY) !== "true" || sessionStorage.getItem(VIEW_KEY) !== "owner")) {
-            loadFishes(false);
+            loadFishes(true);
         }
     });
 </script>
