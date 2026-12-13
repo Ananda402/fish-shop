@@ -917,7 +917,7 @@
         <div class="settings-card" id="owner-settings-card">
             <div class="settings-header">
                 <h3>⚙️ Owner Security Settings</h3>
-                <button type="button" class="corner-back-btn" onclick="showOwnerSubView('dashboard')">← Dashboard</button>
+                <button type="button" class="corner-back-btn" onclick="navigateToAppRoute('owner', 'dashboard')">← Dashboard</button>
             </div>
             <p class="hint" style="margin-top:0;">নিরাপত্তার জন্য আপনার নির্ধারিত ইমেইলে একটি <b>৬ সংখ্যার (6-Digit) কোড</b> পাঠান, তারপর কোডটি দিয়ে নতুন Username ও Password আপডেট করুন।</p>
 
@@ -1048,6 +1048,8 @@
 
     let currentFishes = [];
     let lastSnapshot = "";
+    let isLoginModalPushed = false;
+    let isSideMenuPushed = false;
 
     function togglePasswordVisibility(inputId, btnId) {
         const input = document.getElementById(inputId);
@@ -1113,14 +1115,91 @@
         });
     }
 
+    /* Native Device / Browser Back Button & Edge Swipe Navigation */
+    function getHashForState(mode, subview) {
+        if (mode === "owner") {
+            return subview === "settings" ? "#owner-settings" : "#owner-dashboard";
+        }
+        return "#customer";
+    }
+
+    function navigateToAppRoute(mode, subview = "dashboard", historyAction = "push") {
+        const isLoggedIn = sessionStorage.getItem(AUTH_KEY) === "true";
+        const effectiveMode = (isLoggedIn && mode === "owner") ? "owner" : "customer";
+        const effectiveSubview = effectiveMode === "owner" ? (subview || "dashboard") : "dashboard";
+
+        sessionStorage.setItem(VIEW_KEY, effectiveMode);
+        sessionStorage.setItem(OWNER_SUBVIEW_KEY, effectiveSubview);
+
+        const stateObj = {
+            appView: effectiveMode,
+            ownerSubview: effectiveSubview
+        };
+        const targetHash = getHashForState(effectiveMode, effectiveSubview);
+
+        if (historyAction === "push") {
+            const currentState = history.state || {};
+            if (currentState.appView !== effectiveMode || currentState.ownerSubview !== effectiveSubview) {
+                history.pushState(stateObj, "", targetHash);
+            }
+        } else if (historyAction === "replace") {
+            history.replaceState(stateObj, "", targetHash);
+        }
+
+        renderPageMode(effectiveMode, effectiveSubview);
+    }
+
+    window.addEventListener("popstate", (event) => {
+        // 1. If Login Modal is open, close it first on hardware/swipe back
+        const loginModal = document.getElementById("owner-login-modal");
+        if (loginModal && loginModal.classList.contains("show")) {
+            isLoginModalPushed = false;
+            resetPasswordField("owner-password-input", "toggle-login-password-btn");
+            loginModal.classList.remove("show");
+            return;
+        }
+
+        // 2. If Side Drawer Menu is open, close it first on hardware/swipe back
+        const sideDrawer = document.getElementById("side-menu-drawer");
+        if (sideDrawer && sideDrawer.classList.contains("open")) {
+            isSideMenuPushed = false;
+            document.getElementById("side-menu-backdrop").classList.remove("show");
+            sideDrawer.classList.remove("open");
+            return;
+        }
+
+        // 3. Navigate between Settings -> Owner Dashboard -> Customer Page
+        const state = event.state;
+        const isLoggedIn = sessionStorage.getItem(AUTH_KEY) === "true";
+
+        if (state && state.appView === "owner" && isLoggedIn) {
+            sessionStorage.setItem(VIEW_KEY, "owner");
+            sessionStorage.setItem(OWNER_SUBVIEW_KEY, state.ownerSubview || "dashboard");
+            renderPageMode("owner", state.ownerSubview || "dashboard");
+        } else {
+            sessionStorage.setItem(VIEW_KEY, "customer");
+            sessionStorage.setItem(OWNER_SUBVIEW_KEY, "dashboard");
+            renderPageMode("customer", "dashboard");
+        }
+    });
+
     function openSideMenu() {
         document.getElementById("side-menu-backdrop").classList.add("show");
         document.getElementById("side-menu-drawer").classList.add("open");
+        if (!isSideMenuPushed) {
+            isSideMenuPushed = true;
+            const currentState = history.state || { appView: "owner", ownerSubview: "dashboard" };
+            history.pushState({ ...currentState, overlay: "sideMenu" }, "", window.location.hash || "#owner-dashboard");
+        }
     }
 
-    function closeSideMenu() {
+    function closeSideMenu(fromUserAction = true) {
         document.getElementById("side-menu-backdrop").classList.remove("show");
         document.getElementById("side-menu-drawer").classList.remove("open");
+        if (fromUserAction && isSideMenuPushed) {
+            isSideMenuPushed = false;
+            history.back();
+        }
     }
 
     async function loadOwnerSettingsData() {
@@ -1135,14 +1214,12 @@
         }
     }
 
-    function showOwnerSubView(subview) {
+    function applyOwnerSubView(subview) {
         const settingsCard = document.getElementById("owner-settings-card");
         const dashboardSections = document.getElementById("owner-main-sections");
         const dashBtn = document.getElementById("menu-dashboard-btn");
         const setBtn = document.getElementById("menu-settings-btn");
         const pageTitle = document.getElementById("main-page-title");
-
-        sessionStorage.setItem(OWNER_SUBVIEW_KEY, subview);
 
         if (subview === "settings") {
             document.getElementById("setting-otp").value = "";
@@ -1168,13 +1245,25 @@
     }
 
     function openDashboardFromMenu() {
-        closeSideMenu();
-        showOwnerSubView("dashboard");
+        document.getElementById("side-menu-backdrop").classList.remove("show");
+        document.getElementById("side-menu-drawer").classList.remove("open");
+        if (isSideMenuPushed) {
+            isSideMenuPushed = false;
+            navigateToAppRoute("owner", "dashboard", "replace");
+        } else {
+            navigateToAppRoute("owner", "dashboard", "push");
+        }
     }
 
     function openSettingsFromMenu() {
-        closeSideMenu();
-        showOwnerSubView("settings");
+        document.getElementById("side-menu-backdrop").classList.remove("show");
+        document.getElementById("side-menu-drawer").classList.remove("open");
+        if (isSideMenuPushed) {
+            isSideMenuPushed = false;
+            navigateToAppRoute("owner", "settings", "replace");
+        } else {
+            navigateToAppRoute("owner", "settings", "push");
+        }
     }
 
     async function sendSecurityOtp() {
@@ -1261,12 +1350,21 @@
         userInput.value = "";
         resetPasswordField("owner-password-input", "toggle-login-password-btn");
         document.getElementById("owner-login-modal").classList.add("show");
+
+        if (!isLoginModalPushed) {
+            isLoginModalPushed = true;
+            history.pushState({ appView: "customer", ownerSubview: "dashboard", overlay: "loginModal" }, "", "#login");
+        }
         setTimeout(() => userInput.focus(), 80);
     }
 
-    function closeOwnerLoginModal() {
+    function closeOwnerLoginModal(fromUserAction = true) {
         resetPasswordField("owner-password-input", "toggle-login-password-btn");
         document.getElementById("owner-login-modal").classList.remove("show");
+        if (fromUserAction && isLoginModalPushed) {
+            isLoginModalPushed = false;
+            history.back();
+        }
     }
 
     async function submitOwnerLogin() {
@@ -1293,10 +1391,15 @@
                 return;
             }
             sessionStorage.setItem(AUTH_KEY, "true");
-            sessionStorage.setItem(VIEW_KEY, "owner");
-            sessionStorage.setItem(OWNER_SUBVIEW_KEY, "dashboard");
-            closeOwnerLoginModal();
-            setPageMode("owner");
+            resetPasswordField("owner-password-input", "toggle-login-password-btn");
+            document.getElementById("owner-login-modal").classList.remove("show");
+
+            if (isLoginModalPushed) {
+                isLoginModalPushed = false;
+                navigateToAppRoute("owner", "dashboard", "replace");
+            } else {
+                navigateToAppRoute("owner", "dashboard", "push");
+            }
         } catch (err) {
             errEl.textContent = "❌ সার্ভারের সাথে কানেক্ট করা যাচ্ছে না।";
         } finally {
@@ -1305,20 +1408,21 @@
     }
 
     function backToCustomerPage() {
-        closeSideMenu();
-        sessionStorage.setItem(VIEW_KEY, "customer");
-        setPageMode("customer");
+        document.getElementById("side-menu-backdrop").classList.remove("show");
+        document.getElementById("side-menu-drawer").classList.remove("open");
+        isSideMenuPushed = false;
+        navigateToAppRoute("customer", "dashboard", "push");
     }
 
     function lockOwnerPage() {
-        closeSideMenu();
+        document.getElementById("side-menu-backdrop").classList.remove("show");
+        document.getElementById("side-menu-drawer").classList.remove("open");
+        isSideMenuPushed = false;
         sessionStorage.removeItem(AUTH_KEY);
-        sessionStorage.setItem(VIEW_KEY, "customer");
-        sessionStorage.setItem(OWNER_SUBVIEW_KEY, "dashboard");
-        setPageMode("customer");
+        navigateToAppRoute("customer", "dashboard", "replace");
     }
 
-    function setPageMode(mode) {
+    function renderPageMode(mode, subview = "dashboard") {
         const isLoggedIn = sessionStorage.getItem(AUTH_KEY) === "true";
         const showOwnerOnly = isLoggedIn && mode === "owner";
 
@@ -1337,8 +1441,7 @@
             loginBtn.style.display = "none";
             backBtn.style.display = "inline-flex";
             lockBtn.style.display = "inline-flex";
-            const savedSubView = sessionStorage.getItem(OWNER_SUBVIEW_KEY) || "dashboard";
-            showOwnerSubView(savedSubView);
+            applyOwnerSubView(subview);
             window.scrollTo({ top: 0, behavior: "smooth" });
         } else {
             customerView.classList.remove("hidden");
@@ -1718,12 +1821,25 @@
 
     initDev3Motion();
 
-    const savedView = sessionStorage.getItem(VIEW_KEY) || "customer";
-    if (sessionStorage.getItem(AUTH_KEY) === "true" && savedView === "owner") {
-        setPageMode("owner");
-    } else {
-        setPageMode("customer");
-    }
+    // Initialize browser history stack cleanly on page load
+    (function initHistoryNavigation() {
+        const isLoggedIn = sessionStorage.getItem(AUTH_KEY) === "true";
+        const savedView = sessionStorage.getItem(VIEW_KEY) || "customer";
+        const savedSubview = sessionStorage.getItem(OWNER_SUBVIEW_KEY) || "dashboard";
+
+        // Always keep customer state as the base history entry so device Back returns to Customer Page
+        history.replaceState({ appView: "customer", ownerSubview: "dashboard" }, "", "#customer");
+
+        if (isLoggedIn && savedView === "owner") {
+            history.pushState({ appView: "owner", ownerSubview: "dashboard" }, "", "#owner-dashboard");
+            if (savedSubview === "settings") {
+                history.pushState({ appView: "owner", ownerSubview: "settings" }, "", "#owner-settings");
+            }
+            renderPageMode("owner", savedSubview);
+        } else {
+            renderPageMode("customer", "dashboard");
+        }
+    })();
 
     setInterval(() => {
         if (sessionStorage.getItem(AUTH_KEY) !== "true" || sessionStorage.getItem(VIEW_KEY) !== "owner") {
