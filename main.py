@@ -1,11 +1,10 @@
-import json
 import os
 import random
 import smtplib
 import sqlite3
 import ssl
 import time
-import urllib.error
+import json
 import urllib.request
 from datetime import datetime
 from email.message import EmailMessage
@@ -36,7 +35,6 @@ OWNER_SECURITY_EMAIL = "anandajana8487@gmail.com"
 SMTP_HOST = os.getenv("SMTP_HOST", "smtp.gmail.com").strip()
 SMTP_EMAIL = os.getenv("SMTP_EMAIL", OWNER_SECURITY_EMAIL).strip()
 SMTP_APP_PASSWORD = os.getenv("SMTP_APP_PASSWORD", "").replace(" ", "").strip()
-BREVO_API_KEY = os.getenv("BREVO_API_KEY", "").strip()
 
 DEFAULT_IMAGE = "https://commons.wikimedia.org/wiki/Special:FilePath/Labeo_rohita.JPG?width=250"
 
@@ -202,6 +200,11 @@ class SendOtpRequest(BaseModel):
     email: Optional[str] = OWNER_SECURITY_EMAIL
 
 
+class VerifyOtpLoginRequest(BaseModel):
+    email: Optional[str] = OWNER_SECURITY_EMAIL
+    otp_code: str
+
+
 class VerifyAndUpdateCredentialsRequest(BaseModel):
     email: Optional[str] = OWNER_SECURITY_EMAIL
     otp_code: str
@@ -210,101 +213,56 @@ class VerifyAndUpdateCredentialsRequest(BaseModel):
 
 
 def send_otp_email(recipient_email: str, otp_code: str) -> bool:
-    sender_email = (
-        os.getenv("SMTP_EMAIL", SMTP_EMAIL).strip()
-        or os.getenv("OWNER_SECURITY_EMAIL", "").strip()
-        or OWNER_SECURITY_EMAIL
-    )
-    sender_name = (
-        os.getenv("BREVO_SENDER_NAME", "Fish Shop Security").strip()
-        or "Fish Shop Security"
-    )
-    brevo_key = os.getenv("BREVO_API_KEY", BREVO_API_KEY).strip()
-    clean_pass = (
-        os.getenv("SMTP_APP_PASSWORD", SMTP_APP_PASSWORD).replace(" ", "").strip()
-    )
+    clean_pass = os.getenv("SMTP_APP_PASSWORD", SMTP_APP_PASSWORD).replace(" ", "").strip()
+    sender_email = os.getenv("SMTP_EMAIL", SMTP_EMAIL).strip() or OWNER_SECURITY_EMAIL
 
-    target_email = (recipient_email or "").strip()
-    if not target_email:
-        raise ValueError("প্রাপকের ইমেইল ঠিকানা (recipient_email) খালি রয়েছে।")
+    if not sender_email or not clean_pass:
+        print(f"\n[DEV MODE OTP] Email: {recipient_email} | 6-Digit OTP Code: {otp_code}\n")
+        return False
 
-    subject_text = f"🐟 Fish Shop Security Verification Code: {otp_code}"
-    body_text = (
-        f"আপনার তাজা মাছের দোকানের Owner Username ও Password পরিবর্তনের জন্য ৬ সংখ্যার সিকিউরিটি কোড হলো:\n\n"
+    msg = EmailMessage()
+    msg["Subject"] = f"🐟 Fish Shop Security Verification Code: {otp_code}"
+    msg["From"] = sender_email
+    msg["To"] = recipient_email
+    msg.set_content(
+        f"আপনার তাজা মাছের দোকানের Owner Login / Security ৬ সংখ্যার কোড হলো:\n\n"
         f"{otp_code}\n\n"
         f"এই কোডটি ৫ মিনিট পর্যন্ত কার্যকর থাকবে। আপনি এই অনুরোধ না করে থাকলে ইমেইলটি উপেক্ষা করুন।"
     )
 
-    # ১. Brevo HTTPS API (Render-এ SMTP ব্লক থাকলেও কাজ করবে)
-    if brevo_key:
-        payload = {
-            "sender": {
-                "name": sender_name,
-                "email": sender_email,
-            },
-            "to": [
-                {
-                    "email": target_email,
-                }
-            ],
-            "subject": subject_text,
-            "textContent": body_text,
-        }
-
-        req = urllib.request.Request(
-            "https://api.brevo.com/v3/smtp/email",
-            data=json.dumps(payload).encode("utf-8"),
-            headers={
-                "accept": "application/json",
-                "api-key": brevo_key,
-                "content-type": "application/json",
-            },
-            method="POST",
-        )
-
-        try:
-            with urllib.request.urlopen(req, timeout=15) as resp:
-                if 200 <= resp.status < 300:
-                    return True
-                raise RuntimeError(f"Brevo API স্ট্যাটাস কোড: {resp.status}")
-        except urllib.error.HTTPError as exc:
-            error_body = exc.read().decode("utf-8", errors="ignore")
-            raise RuntimeError(f"Brevo API এরর ({exc.code}): {error_body}") from exc
-        except urllib.error.URLError as exc:
-            raise RuntimeError(f"Brevo API নেটওয়ার্ক এরর: {exc.reason}") from exc
-
-    # ২. ক্রেডেনশিয়াল না থাকলে Dev Mode লগ
-    if not sender_email or not clean_pass:
-        print(f"\n[DEV MODE OTP] Email: {target_email} | 6-Digit OTP Code: {otp_code}\n")
-        return False
-
-    # ৩. SMTP Fallback (লোকাল মেশিন বা যেখানে SMTP খোলা আছে)
-    msg = EmailMessage()
-    msg["Subject"] = subject_text
-    msg["From"] = sender_email
-    msg["To"] = target_email
-    msg.set_content(body_text)
-
-    smtp_host = os.getenv("SMTP_HOST", SMTP_HOST).strip() or "smtp.gmail.com"
-    last_error = None
-
     try:
         context = ssl.create_default_context()
-        with smtplib.SMTP_SSL(smtp_host, 465, context=context, timeout=15) as server:
+        with smtplib.SMTP_SSL(SMTP_HOST, 465, context=context, timeout=15) as server:
             server.login(sender_email, clean_pass)
             server.send_message(msg)
         return True
-    except Exception as exc:
-        last_error = exc
-
-    try:
-        with smtplib.SMTP(smtp_host, 587, timeout=15) as server:
+    except Exception:
+        with smtplib.SMTP(SMTP_HOST, 587, timeout=15) as server:
             server.starttls()
             server.login(sender_email, clean_pass)
             server.send_message(msg)
         return True
-    except Exception as exc:
-        raise RuntimeError(f"SMTP দিয়ে ইমেইল পাঠানো যায়নি: {exc}") from last_error
+
+
+def verify_and_consume_otp(otp_code: str) -> None:
+    target_email = OWNER_SECURITY_EMAIL.lower()
+    code = (otp_code or "").strip()
+
+    if not code:
+        raise HTTPException(status_code=400, detail="৬ সংখ্যার কোড দিন।")
+
+    record = OTP_STORE.get(target_email)
+    if not record:
+        raise HTTPException(status_code=400, detail="আগে 'Send Code' চেপে আপনার ইমেইলে কোড পাঠান।")
+
+    if time.time() > record["expires_at"]:
+        OTP_STORE.pop(target_email, None)
+        raise HTTPException(status_code=400, detail="কোডের মেয়াদ শেষ হয়ে গেছে। আবার নতুন কোড পাঠান।")
+
+    if record["code"] != code:
+        raise HTTPException(status_code=400, detail="❌ ভুল ৬ সংখ্যার কোড! Gmail দেখে সঠিক কোড দিন।")
+
+    OTP_STORE.pop(target_email, None)
 
 
 @app.get("/")
@@ -336,14 +294,6 @@ def serve_admin_html():
 @app.get("/health")
 def health_check():
     return {"status": "ok", "database_mode": "postgresql" if USE_POSTGRES else "sqlite"}
-
-
-@app.get("/logo.jpg")
-def serve_logo():
-    logo_path = os.path.join(BASE_DIR, "logo.jpg")
-    if os.path.exists(logo_path):
-        return FileResponse(logo_path)
-    raise HTTPException(status_code=404, detail="logo.jpg পাওয়া যায়নি")
 
 
 @app.post("/owner/login")
@@ -406,30 +356,41 @@ def send_owner_otp(data: SendOtpRequest):
         }
     return {
         "status": "dev_sent",
-        "message": f"✅ {target_email}-এর জন্য OTP তৈরি হয়েছে! Render-এ BREVO_API_KEY বা SMTP_APP_PASSWORD সেট করলে সরাসরি Gmail-এ যাবে।",
+        "message": f"✅ {target_email}-এর জন্য OTP তৈরি হয়েছে! Render-এ SMTP_APP_PASSWORD সেট করলে সরাসরি Gmail-এ যাবে।",
     }
+
+
+@app.post("/owner/verify-otp-login")
+def verify_otp_login(data: VerifyOtpLoginRequest):
+    verify_and_consume_otp(data.otp_code)
+    conn = get_db_connection()
+    try:
+        ensure_tables_and_seed(conn)
+        cursor = conn.cursor()
+        cursor.execute("SELECT username FROM owner_settings WHERE id = 1")
+        row = cursor.fetchone()
+        db_user = row[0] if row else "owner"
+        return {
+            "status": "success",
+            "authenticated": True,
+            "username": db_user,
+            "owner_email": OWNER_SECURITY_EMAIL,
+            "message": "✅ কোড ভেরিফাই সফল হয়েছে! Owner Dashboard-এ লগইন হচ্ছে...",
+        }
+    finally:
+        conn.close()
 
 
 @app.post("/owner/verify-update-credentials")
 def verify_and_update_credentials(data: VerifyAndUpdateCredentialsRequest):
     target_email = OWNER_SECURITY_EMAIL
-    code = data.otp_code.strip()
     new_user = data.new_username.strip()
     new_pass = data.new_password.strip()
 
-    if not code or not new_user or not new_pass:
+    if not new_user or not new_pass:
         raise HTTPException(status_code=400, detail="৬ সংখ্যার কোড, নতুন Username এবং Password সবগুলো পূরণ করুন।")
 
-    record = OTP_STORE.get(target_email.lower())
-    if not record:
-        raise HTTPException(status_code=400, detail="আগে 'Send 6-Digit Code' চেপে আপনার ইমেইলে কোড পাঠান।")
-
-    if time.time() > record["expires_at"]:
-        OTP_STORE.pop(target_email.lower(), None)
-        raise HTTPException(status_code=400, detail="কোডের মেয়াদ শেষ হয়ে গেছে। আবার নতুন কোড পাঠান।")
-
-    if record["code"] != code:
-        raise HTTPException(status_code=400, detail="❌ ভুল ৬ সংখ্যার কোড! Gmail দেখে সঠিক কোড দিন।")
+    verify_and_consume_otp(data.otp_code)
 
     conn = get_db_connection()
     try:
@@ -441,7 +402,6 @@ def verify_and_update_credentials(data: VerifyAndUpdateCredentialsRequest):
             (new_user, new_pass, target_email),
         )
         conn.commit()
-        OTP_STORE.pop(target_email.lower(), None)
         return {
             "status": "updated",
             "message": "✅ ভেরিফিকেশন সফল হয়েছে এবং নতুন Username ও Password সেভ হয়েছে!",
