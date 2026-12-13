@@ -338,6 +338,14 @@ def health_check():
     return {"status": "ok", "database_mode": "postgresql" if USE_POSTGRES else "sqlite"}
 
 
+@app.get("/logo.jpg")
+def serve_logo():
+    logo_path = os.path.join(BASE_DIR, "logo.jpg")
+    if os.path.exists(logo_path):
+        return FileResponse(logo_path)
+    raise HTTPException(status_code=404, detail="logo.jpg পাওয়া যায়নি")
+
+
 @app.post("/owner/login")
 def owner_login(data: OwnerLoginRequest):
     conn = get_db_connection()
