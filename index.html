@@ -1620,6 +1620,12 @@
                     otp_code: otpVal
                 })
             });
+
+            if (res.status === 404) {
+                errEl.textContent = "❌ ব্যাকএন্ডে /owner/verify-otp-login এন্ডপয়েন্ট যোগ করতে হবে।";
+                return;
+            }
+
             const data = await res.json();
 
             if (!res.ok) {
