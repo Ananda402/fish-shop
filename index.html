@@ -1150,7 +1150,6 @@
     }
 
     window.addEventListener("popstate", (event) => {
-        // 1. If Login Modal is open, close it first on hardware/swipe back
         const loginModal = document.getElementById("owner-login-modal");
         if (loginModal && loginModal.classList.contains("show")) {
             isLoginModalPushed = false;
@@ -1159,7 +1158,6 @@
             return;
         }
 
-        // 2. If Side Drawer Menu is open, close it first on hardware/swipe back
         const sideDrawer = document.getElementById("side-menu-drawer");
         if (sideDrawer && sideDrawer.classList.contains("open")) {
             isSideMenuPushed = false;
@@ -1168,7 +1166,6 @@
             return;
         }
 
-        // 3. Navigate between Settings -> Owner Dashboard -> Customer Page
         const state = event.state;
         const isLoggedIn = sessionStorage.getItem(AUTH_KEY) === "true";
 
@@ -1449,7 +1446,7 @@
             menuBtn.style.display = "none";
             loginBtn.style.display = "inline-flex";
             backBtn.style.display = "none";
-            lockBtn.style.display = isLoggedIn ? "inline-flex" : "none";
+            lockBtn.style.display = "none";
             pageTitle.textContent = "🐟 Ananda Fish Shop";
             loadFishes(true);
             window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1827,7 +1824,6 @@
         const savedView = sessionStorage.getItem(VIEW_KEY) || "customer";
         const savedSubview = sessionStorage.getItem(OWNER_SUBVIEW_KEY) || "dashboard";
 
-        // Always keep customer state as the base history entry so device Back returns to Customer Page
         history.replaceState({ appView: "customer", ownerSubview: "dashboard" }, "", "#customer");
 
         if (isLoggedIn && savedView === "owner") {
