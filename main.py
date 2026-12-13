@@ -5,6 +5,7 @@ import smtplib
 import sqlite3
 import ssl
 import time
+import urllib.error
 import urllib.request
 from datetime import datetime
 from email.message import EmailMessage
@@ -32,11 +33,13 @@ DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 USE_POSTGRES = bool(DATABASE_URL)
 
 OWNER_SECURITY_EMAIL = "anandajana8487@gmail.com"
+BREVO_API_KEY = os.getenv("BREVO_API_KEY", "").strip()
+BREVO_SENDER_EMAIL = os.getenv("BREVO_SENDER_EMAIL", OWNER_SECURITY_EMAIL).strip()
+BREVO_SENDER_NAME = os.getenv("BREVO_SENDER_NAME", "Ananda Fish Shop").strip()
+
 SMTP_HOST = os.getenv("SMTP_HOST", "smtp.gmail.com").strip()
 SMTP_EMAIL = os.getenv("SMTP_EMAIL", OWNER_SECURITY_EMAIL).strip()
 SMTP_APP_PASSWORD = os.getenv("SMTP_APP_PASSWORD", "").replace(" ", "").strip()
-RESEND_API_KEY = os.getenv("RESEND_API_KEY", "").strip()
-RESEND_FROM_EMAIL = os.getenv("RESEND_FROM_EMAIL", "onboarding@resend.dev").strip()
 
 DEFAULT_IMAGE = "https://commons.wikimedia.org/wiki/Special:FilePath/Labeo_rohita.JPG?width=250"
 
@@ -214,44 +217,61 @@ class VerifyAndUpdateCredentialsRequest(BaseModel):
     new_password: str
 
 
-def send_via_resend_api(recipient_email: str, otp_code: str) -> None:
-    api_key = os.getenv("RESEND_API_KEY", RESEND_API_KEY).strip()
-    from_addr = os.getenv("RESEND_FROM_EMAIL", RESEND_FROM_EMAIL).strip() or "onboarding@resend.dev"
+def send_via_brevo_api(recipient_email: str, otp_code: str) -> None:
+    api_key = os.getenv("BREVO_API_KEY", BREVO_API_KEY).strip()
+    sender_email = os.getenv("BREVO_SENDER_EMAIL", BREVO_SENDER_EMAIL).strip() or OWNER_SECURITY_EMAIL
+    sender_name = os.getenv("BREVO_SENDER_NAME", BREVO_SENDER_NAME).strip() or "Ananda Fish Shop"
+
+    text_body = (
+        f"আপনার তাজা মাছের দোকানের Owner Login / Security ৬ সংখ্যার কোড হলো: {otp_code}\n"
+        f"এই কোডটি ৫ মিনিট পর্যন্ত কার্যকর থাকবে। কোডটি কারও সাথে শেয়ার করবেন না।"
+    )
+    html_body = (
+        f"<div style='font-family: Arial, sans-serif; line-height: 1.6;'>"
+        f"<h3>🐟 Fish Shop Security Code</h3>"
+        f"<p>আপনার Owner Login / Security ৬ সংখ্যার কোডটি হলো:</p>"
+        f"<p style='font-size: 24px; font-weight: bold; letter-spacing: 4px;'>{otp_code}</p>"
+        f"<p>এই কোডটি ৫ মিনিট পর্যন্ত কার্যকর থাকবে।</p>"
+        f"</div>"
+    )
 
     payload = {
-        "from": from_addr,
-        "to": [recipient_email],
-        "subject": f"🐟 Fish Shop Security Verification Code: {otp_code}",
-        "text": (
-            f"আপনার তাজা মাছের দোকানের Owner Login / Security ৬ সংখ্যার কোড হলো:\n\n"
-            f"{otp_code}\n\n"
-            f"এই কোডটি ৫ মিনিট পর্যন্ত কার্যকর থাকবে।"
-        ),
+        "sender": {"name": sender_name, "email": sender_email},
+        "to": [{"email": recipient_email}],
+        "subject": f"🐟 Fish Shop Security Code: {otp_code}",
+        "textContent": text_body,
+        "htmlContent": html_body,
     }
 
     req = urllib.request.Request(
-        "https://api.resend.com/emails",
+        "https://api.brevo.com/v3/smtp/email",
         data=json.dumps(payload).encode("utf-8"),
         headers={
-            "Authorization": f"Bearer {api_key}",
+            "api-key": api_key,
             "Content-Type": "application/json",
+            "Accept": "application/json",
             "User-Agent": "FishShopAPI/1.0",
         },
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=15) as resp:
-        if resp.status not in (200, 201, 202):
-            raise RuntimeError(f"Resend API status {resp.status}")
+
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            if resp.status not in (200, 201, 202):
+                raise RuntimeError(f"Brevo API HTTP {resp.status}")
+    except urllib.error.HTTPError as http_err:
+        err_body = http_err.read().decode("utf-8", errors="ignore")
+        raise RuntimeError(f"Brevo HTTP {http_err.code}: {err_body}")
 
 
 def send_otp_email(recipient_email: str, otp_code: str) -> tuple[str, Optional[str]]:
-    resend_key = os.getenv("RESEND_API_KEY", RESEND_API_KEY).strip()
-    if resend_key:
+    brevo_key = os.getenv("BREVO_API_KEY", BREVO_API_KEY).strip()
+    if brevo_key:
         try:
-            send_via_resend_api(recipient_email, otp_code)
-            return "resend", None
+            send_via_brevo_api(recipient_email, otp_code)
+            return "brevo", None
         except Exception as exc:
-            print(f"[RESEND FALLBACK OTP] Email: {recipient_email} | OTP: {otp_code} | Err: {exc}")
+            print(f"[BREVO API ERROR] {exc}")
             return "fallback", str(exc)
 
     clean_pass = os.getenv("SMTP_APP_PASSWORD", SMTP_APP_PASSWORD).replace(" ", "").strip()
@@ -287,7 +307,7 @@ def send_otp_email(recipient_email: str, otp_code: str) -> tuple[str, Optional[s
                 print(f"[SMTP PORT {port} FAILED] {exc}")
 
     print(f"\n[FALLBACK OTP] Email: {recipient_email} | 6-Digit OTP Code: {otp_code}\n")
-    return "fallback", "SMTP network blocked or unconfigured"
+    return "fallback", "Brevo API key missing or network error"
 
 
 def verify_and_consume_otp(otp_code: str) -> None:
@@ -390,18 +410,18 @@ def send_owner_otp(data: SendOtpRequest):
         "expires_at": time.time() + 300,
     }
 
-    delivery_mode, _ = send_otp_email(target_email, otp_code)
+    delivery_mode, detail_err = send_otp_email(target_email, otp_code)
 
-    if delivery_mode in ("resend", "smtp"):
+    if delivery_mode in ("brevo", "smtp"):
         return {
             "status": "sent",
-            "message": f"✅ {target_email} ঠিকানায় ৬ সংখ্যার কোড পাঠানো হয়েছে! Gmail ইনবক্স বা স্প্যাম ফোল্ডার দেখুন।",
+            "message": f"✅ {target_email} ঠিকানায় Brevo-এর মাধ্যমে ৬ সংখ্যার কোড পাঠানো হয়েছে! Gmail ইনবক্স বা স্প্যাম ফোল্ডার দেখুন।",
         }
 
     return {
         "status": "fallback_sent",
         "otp_code": otp_code,
-        "message": f"✅ সার্ভার নেটওয়ার্কে SMTP ব্লক থাকায় অস্থায়ী ৬ সংখ্যার কোড: {otp_code} (এটি বসিয়ে লগইন করুন)",
+        "message": f"⚠️ ইমেইল ডেলিভারি সমস্যা ({detail_err or 'Check Brevo sender/API key'})। অস্থায়ী ৬ সংখ্যার কোড: {otp_code}",
     }
 
 
