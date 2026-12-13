@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>দোকানদার অ্যাডমিন প্যানেল</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #f4f4f9;
+            padding: 12px;
+            margin: 0;
+            color: #1f2937;
+        }
+        .container {
+            max-width: 1050px;
+            margin: auto;
+            background: white;
+            padding: 16px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+        .login-box {
+            max-width: 380px;
+            margin: 40px auto;
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.12);
+            text-align: center;
+        }
+        .login-box h2 {
+            color: #0066cc;
+            margin-top: 0;
+        }
+        .login-box input[type="password"] {
+            width: 100%;
+            min-height: 46px;
+            padding: 12px;
+            margin: 12px 0;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            font-size: 18px;
+            text-align: center;
+            letter-spacing: 3px;
+        }
+        .login-btn {
+            width: 100%;
+            min-height: 46px;
+            padding: 12px;
+            background: #0066cc;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .login-btn:hover {
+            background: #004c99;
+        }
+        .error-msg {
+            color: #dc3545;
+            font-size: 14px;
+            margin-top: 8px;
+            min-height: 20px;
+            font-weight: bold;
+        }
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        h1 {
+            color: #0066cc;
+            margin: 0;
+            font-size: 21px;
+        }
+        .logout-btn {
+            background: #dc3545;
+            color: white;
+            min-height: 40px;
+            padding: 8px 14px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        h2 {
+            color: #1f2937;
+            border-bottom: 2px solid #0066cc;
+            padding-bottom: 6px;
+            margin: 22px 0 10px;
+            font-size: 18px;
+        }
+        input[type="text"], input[type="number"], input[type="file"] {
+            width: 100%;
+            min-height: 42px;
+            padding: 8px 10px;
+            margin: 4px 0;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            font-size: 16px;
+            background: #fff;
+        }
+        .add-form-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 8px;
+        }
+        button.action-btn {
+            min-height: 42px;
+            padding: 8px 14px;
+            margin: 4px 2px;
+            border-radius: 8px;
+            background: #28a745;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 15px;
+        }
+        .photo-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 36px;
+            background: #0066cc;
+            color: white;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 13px;
+            cursor: pointer;
+            margin-top: 6px;
+            font-weight: bold;
+        }
+        .photo-cell {
+            text-align: center;
+        }
+        .fish-thumb {
+            width: 56px;
+            height: 56px;
+            border-radius: 8px;
+            object-fit: cover;
+            background: #eee;
+            display: block;
+            margin: auto;
+        }
+        .toggle-chk {
+            width: 24px;
+            height: 24px;
+            cursor: pointer;
+            accent-color: #28a745;
+        }
+        .status-on { color: #1e7e34; font-weight: bold; font-size: 13px; }
+        .status-off { color: #dc3545; font-weight: bold; font-size: 13px; }
+        .badge-call { background: #ff9800; color: white; padding: 4px 8px; border-radius: 5px; font-size: 12px; display: inline-block; }
+        .badge-app { background: #0066cc; color: white; padding: 4px 8px; border-radius: 5px; font-size: 12px; display: inline-block; }
+        .hint { font-size: 13px; color: #4b5563; margin: 6px 0 10px; line-height: 1.4; }
+        .hidden { display: none; }
+
+        /* ডেস্কটপ ও মোবাইলের রেসপন্সিভ টেবিল লেআউট */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+            vertical-align: middle;
+        }
+        th {
+            background: #0066cc;
+            color: white;
+            font-size: 14px;
+        }
+
+        @media (min-width: 768px) {
+            body { padding: 20px; }
+            .container { padding: 25px; }
+            h1 { font-size: 24px; }
+            .add-form-grid {
+                grid-template-columns: 2fr 1fr 1fr;
+                gap: 10px;
+            }
+            input[type="text"], input[type="number"] {
+                font-size: 14px;
+                min-height: 38px;
+            }
+            .edit-input-name { width: 155px; font-weight: bold; }
+            .edit-input-num { width: 85px; }
+        }
+
+        @media (max-width: 767px) {
+            table, thead, tbody, tr, th, td {
+                display: block;
+                width: 100%;
+            }
+            thead {
+                display: none;
+            }
+            tr {
+                border: 1px solid #cbd5e1;
+                border-radius: 10px;
+                margin-bottom: 12px;
+                padding: 10px;
+                box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+            }
+            td {
+                border: none;
+                border-bottom: 1px dashed #e5e7eb;
+                padding: 8px 4px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 10px;
+            }
+            td:last-child {
+                border-bottom: none;
+                justify-content: flex-end;
+            }
+            td::before {
+                content: attr(data-label);
+                font-weight: bold;
+                color: #374151;
+                font-size: 13px;
+                flex-shrink: 0;
+            }
+            .photo-cell {
+                justify-content: space-between;
+            }
+            .fish-thumb {
+                margin: 0;
+            }
+            td input {
+                max-width: 190px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="login-box" id="login-screen">
+    <h2>🔒 Shop Owner Login</h2>
+    <p style="color:#555; font-size:14px; margin:0;">অ্যাডমিন প্যানেল অ্যাক্সেস করতে মালিকের PIN দিন</p>
+    <input type="password" id="owner-pin-input" inputmode="numeric" placeholder="PIN লিখুন" onkeydown="if(event.key==='Enter') verifyOwnerLogin()">
+    <button class="login-btn" type="button" onclick="verifyOwnerLogin()">Login</button>
+    <div class="error-msg" id="login-error"></div>
+</div>
+
+<div class="container hidden" id="admin-dashboard">
+    <div class="top-bar">
+        <h1>🛠️ দোকানদার অ্যাডমিন ড্যাশবোর্ড</h1>
+        <button class="logout-btn" type="button" onclick="logoutOwner()">🔓 Lock / Logout</button>
+    </div>
+
+    <h2>১. মাছের তালিকা, দাম, স্টক ও ছবি এডিট</h2>
+    <div class="hint">💡 টিপস: নাম, দাম বা স্টক বদলে <b>Enter</b> চাপলেই সেভ হবে; ছবি বদলাতে <b>📷 বদলান</b> চাপুন।</div>
+    <table>
+        <thead>
+            <tr>
+                <th style="text-align:center;">Available</th>
+                <th style="text-align:center;">ছবি</th>
+                <th>মাছের নাম</th>
+                <th>দাম ₹/কেজি</th>
+                <th>স্টক কেজি</th>
+                <th>অবস্থা</th>
+                <th>অ্যাকশন</th>
+            </tr>
+        </thead>
+        <tbody id="admin-fish-table"></tbody>
+    </table>
+
+    <h2>২. সম্পূর্ণ নতুন মাছ যোগ করুন</h2>
+    <div class="add-form-grid">
+        <input type="text" id="fish-name" placeholder="মাছের নাম (যেমন: বোয়াল (Boal))">
+        <input type="number" id="fish-price" inputmode="decimal" placeholder="প্রতি কেজি দাম">
+        <input type="number" id="fish-qty" inputmode="decimal" step="0.5" placeholder="মোট স্টক (কেজি)">
+    </div>
+    <div style="margin-top: 8px;">
+        <label for="fish-file"><b>মাছের ছবি আপলোড করুন (ঐচ্ছিক):</b></label>
+        <input type="file" id="fish-file" accept="image/*">
+    </div>
+    <button class="action-btn" id="add-fish-btn" type="button" onclick="addNewFish()" style="width:100%;">নতুন মাছ যোগ করুন</button>
+
+    <h2>৩. আগত অর্ডারসমূহ</h2>
+    <button class="action-btn" type="button" onclick="loadOrders()" style="background:#0066cc;">রিফ্রেশ অর্ডার</button>
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>কাস্টমার ও ফোন</th>
+                <th>মাছ ও পরিমাণ</th>
+                <th>মোট দাম</th>
+                <th>মাধ্যম</th>
+                <th>সময়</th>
+            </tr>
+        </thead>
+        <tbody id="order-table"></tbody>
+    </table>
+</div>
+
+<script>
+    const API_URL = "";
+    const OWNER_PIN = "1234";
+    const AUTH_KEY = "fish_shop_owner_auth";
+
+    function verifyOwnerLogin() {
+        const entered = document.getElementById("owner-pin-input").value.trim();
+        const errDiv = document.getElementById("login-error");
+
+        if (entered === OWNER_PIN) {
+            sessionStorage.setItem(AUTH_KEY, "true");
+            errDiv.textContent = "";
+            document.getElementById("owner-pin-input").value = "";
+            showDashboard();
+        } else {
+            errDiv.textContent = "❌ ভুল PIN! শুধুমাত্র দোকানদার প্রবেশ করতে পারবেন।";
+        }
+    }
+
+    function logoutOwner() {
+        sessionStorage.removeItem(AUTH_KEY);
+        document.getElementById("admin-dashboard").classList.add("hidden");
+        document.getElementById("login-screen").classList.remove("hidden");
+    }
+
+    function showDashboard() {
+        document.getElementById("login-screen").classList.add("hidden");
+        document.getElementById("admin-dashboard").classList.remove("hidden");
+        loadAdminFishes();
+        loadOrders();
+    }
+
+    if (sessionStorage.getItem(AUTH_KEY) === "true") {
+        showDashboard();
+    }
+
+    async function loadAdminFishes() {
+        const tbody = document.getElementById("admin-fish-table");
+        try {
+            const res = await fetch(`${API_URL}/admin/fishes`);
+            if (!res.ok) {
+                throw new Error(`HTTP ${res.status}`);
+            }
+            const data = await res.json();
+            tbody.innerHTML = "";
+
+            if (!data.fishes || data.fishes.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:15px;">কোনো মাছ পাওয়া যায়নি।</td></tr>`;
+                return;
+            }
+
+            data.fishes.forEach(f => {
+                const isActive = f.is_available === 1 && f.quantity > 0;
+                const checked = isActive ? "checked" : "";
+                const statusText = isActive
+                    ? `<span class="status-on">✅ চালু আছে</span>`
+                    : `<span class="status-off">❌ Unavailable (${f.quantity <= 0 ? 'Stock 0' : 'Hidden'})</span>`;
+
+                tbody.innerHTML += `
+                    <tr style="background: ${isActive ? '#ffffff' : '#fff5f5'};">
+                        <td data-label="Available" style="text-align:center;">
+                            <input type="checkbox" class="toggle-chk" ${checked} onchange="toggleAvailability(${f.id}, this.checked)">
+                        </td>
+                        <td data-label="ছবি" class="photo-cell">
+                            <div style="display:flex; flex-direction:column; align-items:center;">
+                                <img src="${f.image_url}" class="fish-thumb" onerror="this.src='https://commons.wikimedia.org/wiki/Special:FilePath/Labeo_rohita.JPG?width=250'">
+                                <label class="photo-btn" for="photo-file-${f.id}">📷 বদলান</label>
+                                <input type="file" id="photo-file-${f.id}" accept="image/*" style="display:none;" onchange="changeFishPhoto(${f.id}, this)">
+                            </div>
+                        </td>
+                        <td data-label="মাছের নাম"><input type="text" id="name-${f.id}" class="edit-input-name" value="${f.name}" onkeydown="handleEnterSave(event, ${f.id})"></td>
+                        <td data-label="দাম ₹/কেজি"><input type="number" id="price-${f.id}" class="edit-input-num" inputmode="decimal" value="${f.price}" onkeydown="handleEnterSave(event, ${f.id})"></td>
+                        <td data-label="স্টক কেজি"><input type="number" id="qty-${f.id}" class="edit-input-num" inputmode="decimal" value="${f.quantity}" step="0.5" min="0" onkeydown="handleEnterSave(event, ${f.id})"></td>
+                        <td data-label="অবস্থা">${statusText}</td>
+                        <td data-label="অ্যাকশন">
+                            <button class="action-btn" type="button" onclick="saveFishEdit(${f.id}, false)">💾 Save</button>
+                        </td>
+                    </tr>`;
+            });
+        } catch (err) {
+            tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:15px; color:#dc3545; font-weight:bold;">❌ ব্যাকএন্ড চালু নেই বা কানেক্ট হচ্ছে না: ${err.message}</td></tr>`;
+        }
+    }
+
+    async function changeFishPhoto(fishId, fileInput) {
+        if (!fileInput.files || fileInput.files.length === 0) return;
+
+        try {
+            const base64Img = await toBase64(fileInput.files[0]);
+            const payload = {
+                name: document.getElementById(`name-${fishId}`).value.trim(),
+                price: parseFloat(document.getElementById(`price-${fishId}`).value),
+                quantity: parseFloat(document.getElementById(`qty-${fishId}`).value),
+                image_url: base64Img
+            };
+
+            const res = await fetch(`${API_URL}/admin/edit-fish/${fishId}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                alert("❌ ছবি আপডেট করা যায়নি: " + (data.detail || res.status));
+                return;
+            }
+            alert("✅ মাছের নতুন ছবি সেভ হয়েছে!");
+            await loadAdminFishes();
+        } catch (err) {
+            alert("❌ ছবি আপলোড এরর: " + err.message);
+        } finally {
+            fileInput.value = "";
+        }
+    }
+
+    function handleEnterSave(event, fishId) {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            saveFishEdit(fishId, true);
+        }
+    }
+
+    async function saveFishEdit(fishId, isAutoEnter = false) {
+        try {
+            const payload = {
+                name: document.getElementById(`name-${fishId}`).value.trim(),
+                price: parseFloat(document.getElementById(`price-${fishId}`).value),
+                quantity: parseFloat(document.getElementById(`qty-${fishId}`).value)
+            };
+
+            const res = await fetch(`${API_URL}/admin/edit-fish/${fishId}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                alert("❌ আপডেট করা যায়নি: " + (data.detail || res.status));
+                return;
+            }
+            if (!isAutoEnter) {
+                alert("✅ " + data.message);
+            }
+            await loadAdminFishes();
+        } catch (err) {
+            alert("❌ আপডেট এরর: " + err.message);
+        }
+    }
+
+    async function toggleAvailability(fishId, isChecked) {
+        try {
+            const res = await fetch(`${API_URL}/admin/toggle-fish`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ fish_id: fishId, is_available: isChecked })
+            });
+            if (!res.ok) {
+                const err = await res.json();
+                alert(err.detail || "স্ট্যাটাস পরিবর্তন করা যায়নি");
+            }
+            await loadAdminFishes();
+        } catch (err) {
+            alert("❌ স্ট্যাটাস এরর: " + err.message);
+        }
+    }
+
+    function toBase64(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = error => reject(error);
+        });
+    }
+
+    async function addNewFish() {
+        const btn = document.getElementById("add-fish-btn");
+        const nameVal = document.getElementById("fish-name").value.trim();
+        const priceVal = parseFloat(document.getElementById("fish-price").value);
+        const qtyVal = parseFloat(document.getElementById("fish-qty").value);
+        const fileInput = document.getElementById("fish-file");
+
+        if (!nameVal || isNaN(priceVal) || isNaN(qtyVal)) {
+            alert("দয়া করে মাছের নাম, দাম এবং স্টক সঠিকভাবে লিখুন।");
+            return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = "সেভ হচ্ছে...";
+
+        try {
+            let base64Img = "";
+            if (fileInput.files && fileInput.files.length > 0) {
+                base64Img = await toBase64(fileInput.files[0]);
+            }
+
+            const payload = {
+                name: nameVal,
+                price: priceVal,
+                quantity: qtyVal,
+                image_url: base64Img
+            };
+
+            const res = await fetch(`${API_URL}/admin/update-fish`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+
+            const data = await res.json();
+            if (!res.ok) {
+                alert("❌ যোগ করা যায়নি: " + (data.detail || res.status));
+                return;
+            }
+
+            alert("✅ " + data.message);
+            document.getElementById("fish-name").value = "";
+            document.getElementById("fish-price").value = "";
+            document.getElementById("fish-qty").value = "";
+            fileInput.value = "";
+            await loadAdminFishes();
+        } catch (err) {
+            alert("❌ ব্যাকএন্ডের সাথে কানেক্ট করা যাচ্ছে না: " + err.message);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = "নতুন মাছ যোগ করুন";
+        }
+    }
+
+    async function loadOrders() {
+        const tbody = document.getElementById("order-table");
+        try {
+            const res = await fetch(`${API_URL}/admin/orders`);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+            tbody.innerHTML = "";
+
+            if (!data.orders || data.orders.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:12px; color:#555;">এখনো কোনো অর্ডার আসেনি।</td></tr>`;
+                return;
+            }
+
+            data.orders.forEach(o => {
+                const badge = o.source && o.source.includes("Call")
+                    ? `<span class="badge-call">📞 ${o.source}</span>`
+                    : `<span class="badge-app">📱 ${o.source}</span>`;
+                tbody.innerHTML += `
+                    <tr>
+                        <td data-label="ID">#${o.id}</td>
+                        <td data-label="কাস্টমার ও ফোন">${o.customer_name}<br><small>${o.customer_phone}</small></td>
+                        <td data-label="মাছ ও পরিমাণ">${o.fish_name} (${o.quantity} কেজি)</td>
+                        <td data-label="মোট দাম">₹${o.total_price}</td>
+                        <td data-label="মাধ্যম">${badge}</td>
+                        <td data-label="সময়">${o.created_at}</td>
+                    </tr>`;
+            });
+        } catch (err) {
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:12px; color:#dc3545;">❌ অর্ডার লোড এরর: ${err.message}</td></tr>`;
+        }
+    }
+</script>
+</body>
+</html>
