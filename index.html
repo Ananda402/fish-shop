@@ -208,6 +208,62 @@
             color: #4b5563;
             margin-top: 3px;
         }
+
+        /* Skeleton Base Loading */
+        .skeleton-box {
+            background: linear-gradient(90deg, #e2ebf5 25%, #f3f7fc 50%, #e2ebf5 75%);
+            background-size: 200% 100%;
+            animation: skeleton-shimmer 1.3s infinite ease-in-out;
+            border-radius: 8px;
+        }
+        .skeleton-card {
+            border: 1px solid #dce8f5;
+            border-radius: 12px;
+            padding: 10px;
+            background: #fafcff;
+            pointer-events: none;
+        }
+        .skeleton-img {
+            width: 100%;
+            height: 115px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+        @media (min-width: 640px) {
+            .skeleton-card {
+                padding: 14px;
+            }
+            .skeleton-img {
+                height: 135px;
+            }
+        }
+        .skeleton-line {
+            height: 14px;
+            margin: 0 auto 8px;
+            width: 85%;
+        }
+        .skeleton-line.sm {
+            width: 60%;
+            height: 12px;
+        }
+        .skeleton-line.xs {
+            width: 48%;
+            height: 11px;
+            margin-bottom: 0;
+        }
+        .skeleton-row-bar {
+            height: 18px;
+            width: 100%;
+        }
+        @keyframes skeleton-shimmer {
+            0% {
+                background-position: 200% 0;
+            }
+            100% {
+                background-position: -200% 0;
+            }
+        }
+
         .order-box {
             background: #f6faff;
             border: 1px solid #d5e3f5;
@@ -830,6 +886,35 @@
 
     let currentFishes = [];
     let lastSnapshot = "";
+    let hasLoadedFishesOnce = false;
+
+    function renderFishSkeleton(count = 4) {
+        const grid = document.getElementById("fish-list");
+        let html = "";
+        for (let i = 0; i < count; i++) {
+            html += `
+                <div class="skeleton-card" aria-hidden="true">
+                    <div class="skeleton-box skeleton-img"></div>
+                    <div class="skeleton-box skeleton-line"></div>
+                    <div class="skeleton-box skeleton-line sm"></div>
+                    <div class="skeleton-box skeleton-line xs"></div>
+                </div>
+            `;
+        }
+        grid.innerHTML = html;
+    }
+
+    function renderTableSkeleton(tbody, cols, rows = 3) {
+        let html = "";
+        for (let r = 0; r < rows; r++) {
+            html += `<tr>`;
+            for (let c = 0; c < cols; c++) {
+                html += `<td><div class="skeleton-box skeleton-row-bar"></div></td>`;
+            }
+            html += `</tr>`;
+        }
+        tbody.innerHTML = html;
+    }
 
     function openSideMenu() {
         document.getElementById("side-menu-backdrop").classList.add("show");
@@ -1066,7 +1151,7 @@
             backBtn.style.display = "none";
             lockBtn.style.display = isLoggedIn ? "inline-flex" : "none";
             pageTitle.textContent = "🐟 তাজা মাছের দোকান";
-            loadFishes(true);
+            loadFishes(!hasLoadedFishesOnce);
             window.scrollTo({ top: 0, behavior: "smooth" });
         }
     }
@@ -1155,7 +1240,10 @@
         updateEstimate();
     }
 
-    async function loadFishes(forceRender = false) {
+    async function loadFishes(showSkeleton = false) {
+        if (showSkeleton || !hasLoadedFishesOnce) {
+            renderFishSkeleton(4);
+        }
         try {
             const res = await fetch(`${API_URL}/fishes?t=${Date.now()}`, { cache: "no-store" });
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -1164,11 +1252,15 @@
             const snapshot = JSON.stringify(fishes);
 
             currentFishes = fishes;
-            if (forceRender || snapshot !== lastSnapshot) {
+            if (!hasLoadedFishesOnce || snapshot !== lastSnapshot) {
                 lastSnapshot = snapshot;
+                hasLoadedFishesOnce = true;
                 renderFishes(fishes);
             }
         } catch (err) {
+            if (!hasLoadedFishesOnce) {
+                document.getElementById("fish-list").innerHTML = `<div class="empty-msg">মাছের তালিকা লোড করা যাচ্ছে না। একটু পর আবার চেষ্টা করুন।</div>`;
+            }
             console.error("Sync error:", err);
         }
     }
@@ -1208,7 +1300,7 @@
             }
             resultEl.style.color = "#1e7e34";
             resultEl.textContent = "✅ " + data.message;
-            await loadFishes(true);
+            await loadFishes(false);
         } catch (err) {
             resultEl.style.color = "#dc3545";
             resultEl.textContent = "❌ সার্ভারের সাথে কানেক্ট করা যাচ্ছে না।";
@@ -1219,6 +1311,7 @@
 
     async function loadAdminFishes() {
         const tbody = document.getElementById("admin-fish-table");
+        renderTableSkeleton(tbody, 7, 3);
         try {
             const res = await fetch(`${API_URL}/admin/fishes?t=${Date.now()}`, { cache: "no-store" });
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -1294,7 +1387,7 @@
             }
             alert("✅ মাছের নতুন ছবি সেভ হয়েছে!");
             await loadAdminFishes();
-            await loadFishes(true);
+            await loadFishes(false);
         } catch (err) {
             alert("❌ ছবি আপলোড এরর: " + err.message);
         } finally {
@@ -1330,7 +1423,7 @@
                 alert("✅ " + data.message);
             }
             await loadAdminFishes();
-            await loadFishes(true);
+            await loadFishes(false);
         } catch (err) {
             alert("❌ আপডেট এরর: " + err.message);
         }
@@ -1348,7 +1441,7 @@
                 alert(err.detail || "স্ট্যাটাস পরিবর্তন করা যায়নি");
             }
             await loadAdminFishes();
-            await loadFishes(true);
+            await loadFishes(false);
         } catch (err) {
             alert("❌ স্ট্যাটাস এরর: " + err.message);
         }
@@ -1399,7 +1492,7 @@
             document.getElementById("fish-qty").value = "";
             fileInput.value = "";
             await loadAdminFishes();
-            await loadFishes(true);
+            await loadFishes(false);
         } catch (err) {
             alert("❌ আপডেট এরর: " + err.message);
         } finally {
@@ -1410,6 +1503,7 @@
 
     async function loadOrders() {
         const tbody = document.getElementById("order-table");
+        renderTableSkeleton(tbody, 6, 2);
         try {
             const res = await fetch(`${API_URL}/admin/orders?t=${Date.now()}`, { cache: "no-store" });
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -1455,7 +1549,7 @@
 
     document.addEventListener("visibilitychange", () => {
         if (!document.hidden && (sessionStorage.getItem(AUTH_KEY) !== "true" || sessionStorage.getItem(VIEW_KEY) !== "owner")) {
-            loadFishes(true);
+            loadFishes(false);
         }
     });
 </script>
