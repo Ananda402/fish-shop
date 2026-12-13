@@ -1171,7 +1171,7 @@
                 <div class="security-step-box">
                     <label for="setting-email">ধাপ ১: ভেরিফিকেশন ইমেইল (Security Email)</label>
                     <div class="email-row">
-                        <input type="email" id="setting-email" class="locked-email-input" value="anandajana8487@gmail.com" readonly>
+                        <input type="text" id="setting-email" class="locked-email-input" readonly>
                         <button type="button" class="send-otp-btn" id="send-otp-btn" onclick="sendSecurityOtp('settings')">📨 Send 6-Digit Code</button>
                     </div>
                     <div id="otp-send-msg" style="margin-top:8px; font-weight:bold; font-size:13px;"></div>
@@ -1255,7 +1255,7 @@
             </div>
             <label for="forgot-email-input">ইমেইল (Security Email)</label>
             <div class="email-row">
-                <input type="email" id="forgot-email-input" class="locked-email-input" value="anandajana8487@gmail.com" readonly>
+                <input type="text" id="forgot-email-input" class="locked-email-input" readonly>
                 <button type="button" class="send-otp-btn" id="forgot-send-otp-btn" onclick="sendSecurityOtp('forgot')">📨 Send Code</button>
             </div>
             <div class="modal-field">
@@ -1286,6 +1286,31 @@
     let lastSnapshot = "";
     let isLoginModalPushed = false;
     let isSideMenuPushed = false;
+
+    function maskEmailId(email) {
+        if (!email || !email.includes("@")) return email || "";
+        const [localPart, domainPart] = email.split("@");
+        const firstChar = localPart.slice(0, 1);
+        const lastChar = localPart.length > 1 ? localPart.slice(-1) : "";
+        const starCount = Math.max(1, localPart.length - 2);
+        const maskedLocal = `${firstChar}${"*".repeat(starCount)}${lastChar}`;
+
+        const domainParts = domainPart.split(".");
+        const domainName = domainParts[0] || "";
+        const domainExt = domainParts.slice(1).join(".");
+        const maskedDomainName = domainName.length > 1 ? domainName.slice(0, -1) : domainName;
+        const maskedDomain = domainExt ? `${maskedDomainName}.${domainExt}` : maskedDomainName;
+
+        return `${maskedLocal}@${maskedDomain}`;
+    }
+
+    function applyMaskedEmailDisplays() {
+        const masked = maskEmailId(OWNER_SECURITY_EMAIL);
+        const settingEmailEl = document.getElementById("setting-email");
+        const forgotEmailEl = document.getElementById("forgot-email-input");
+        if (settingEmailEl) settingEmailEl.value = masked;
+        if (forgotEmailEl) forgotEmailEl.value = masked;
+    }
 
     function togglePasswordVisibility(inputId, btnId) {
         const input = document.getElementById(inputId);
@@ -1439,7 +1464,7 @@
     }
 
     async function loadOwnerSettingsData() {
-        document.getElementById("setting-email").value = OWNER_SECURITY_EMAIL;
+        applyMaskedEmailDisplays();
         try {
             const res = await fetch(`${API_URL}/owner/settings?t=${Date.now()}`, { cache: "no-store" });
             if (!res.ok) return;
@@ -1508,6 +1533,7 @@
         const btn = document.getElementById(isForgot ? "forgot-send-otp-btn" : "send-otp-btn");
         const msgEl = document.getElementById(isForgot ? "login-status-msg" : "otp-send-msg");
         const errEl = document.getElementById("login-error");
+        const maskedEmail = maskEmailId(OWNER_SECURITY_EMAIL);
 
         if (isForgot && errEl) {
             errEl.textContent = "";
@@ -1530,7 +1556,7 @@
                 return;
             }
             msgEl.style.color = "#4ade80";
-            msgEl.textContent = data.message || `✅ ${OWNER_SECURITY_EMAIL} ইমেইলে ৬ সংখ্যার কোড পাঠানো হয়েছে।`;
+            msgEl.textContent = `✅ ${maskedEmail} ইমেইলে ৬ সংখ্যার কোড পাঠানো হয়েছে।`;
             const targetOtpInput = document.getElementById(isForgot ? "forgot-otp-input" : "setting-otp");
             if (targetOtpInput) targetOtpInput.focus();
         } catch (err) {
@@ -1548,6 +1574,7 @@
         const subtitle = document.getElementById("login-subtitle");
         const errEl = document.getElementById("login-error");
         const statusEl = document.getElementById("login-status-msg");
+        const maskedEmail = maskEmailId(OWNER_SECURITY_EMAIL);
 
         errEl.textContent = "";
         statusEl.textContent = "";
@@ -1555,8 +1582,8 @@
         if (showForgot) {
             stdForm.style.display = "none";
             forgotBox.classList.add("show");
-            subtitle.textContent = `${OWNER_SECURITY_EMAIL} ইমেইলে ৬ সংখ্যার কোড পাঠিয়ে লগইন করুন`;
-            document.getElementById("forgot-email-input").value = OWNER_SECURITY_EMAIL;
+            subtitle.textContent = `${maskedEmail} ইমেইলে ৬ সংখ্যার কোড পাঠিয়ে লগইন করুন`;
+            applyMaskedEmailDisplays();
             document.getElementById("forgot-otp-input").value = "";
             setTimeout(() => document.getElementById("forgot-otp-input").focus(), 60);
         } else {
@@ -1666,6 +1693,7 @@
     }
 
     function openOwnerLoginModal() {
+        applyMaskedEmailDisplays();
         document.getElementById("login-error").textContent = "";
         document.getElementById("login-status-msg").textContent = "";
         toggleForgotLoginBox(false);
@@ -2227,6 +2255,7 @@
         }
     }
 
+    applyMaskedEmailDisplays();
     initDev3Motion();
 
     // Initialize browser history stack cleanly on page load
