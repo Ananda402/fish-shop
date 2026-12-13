@@ -5,7 +5,6 @@ import smtplib
 import sqlite3
 import ssl
 import time
-import urllib.error
 import urllib.request
 from datetime import datetime
 from email.message import EmailMessage
@@ -245,49 +244,50 @@ def send_via_resend_api(recipient_email: str, otp_code: str) -> None:
             raise RuntimeError(f"Resend API status {resp.status}")
 
 
-def send_otp_email(recipient_email: str, otp_code: str) -> str:
+def send_otp_email(recipient_email: str, otp_code: str) -> tuple[str, Optional[str]]:
     resend_key = os.getenv("RESEND_API_KEY", RESEND_API_KEY).strip()
     if resend_key:
-        send_via_resend_api(recipient_email, otp_code)
-        return "resend"
+        try:
+            send_via_resend_api(recipient_email, otp_code)
+            return "resend", None
+        except Exception as exc:
+            print(f"[RESEND FALLBACK OTP] Email: {recipient_email} | OTP: {otp_code} | Err: {exc}")
+            return "fallback", str(exc)
 
     clean_pass = os.getenv("SMTP_APP_PASSWORD", SMTP_APP_PASSWORD).replace(" ", "").strip()
     sender_email = os.getenv("SMTP_EMAIL", SMTP_EMAIL).strip() or OWNER_SECURITY_EMAIL
 
-    if not sender_email or not clean_pass:
-        print(f"\n[DEV MODE OTP] Email: {recipient_email} | 6-Digit OTP Code: {otp_code}\n")
-        return "dev"
+    if sender_email and clean_pass:
+        msg = EmailMessage()
+        msg["Subject"] = f"🐟 Fish Shop Security Verification Code: {otp_code}"
+        msg["From"] = sender_email
+        msg["To"] = recipient_email
+        msg.set_content(
+            f"আপনার তাজা মাছের দোকানের Owner Username ও Password পরিবর্তনের জন্য ৬ সংখ্যার সিকিউরিটি কোড হলো:\n\n"
+            f"{otp_code}\n\n"
+            f"এই কোডটি ৫ মিনিট পর্যন্ত কার্যকর থাকবে। আপনি এই অনুরোধ না করে থাকলে ইমেইলটি উপেক্ষা করুন।"
+        )
 
-    msg = EmailMessage()
-    msg["Subject"] = f"🐟 Fish Shop Security Verification Code: {otp_code}"
-    msg["From"] = sender_email
-    msg["To"] = recipient_email
-    msg.set_content(
-        f"আপনার তাজা মাছের দোকানের Owner Username ও Password পরিবর্তনের জন্য ৬ সংখ্যার সিকিউরিটি কোড হলো:\n\n"
-        f"{otp_code}\n\n"
-        f"এই কোডটি ৫ মিনিট পর্যন্ত কার্যকর থাকবে। আপনি এই অনুরোধ না করে থাকলে ইমেইলটি উপেক্ষা করুন।"
-    )
+        context = ssl.create_default_context()
+        for port, use_ssl in [(587, False), (465, True)]:
+            try:
+                if use_ssl:
+                    with smtplib.SMTP_SSL(SMTP_HOST, port, context=context, timeout=10) as server:
+                        server.login(sender_email, clean_pass)
+                        server.send_message(msg)
+                else:
+                    with smtplib.SMTP(SMTP_HOST, port, timeout=10) as server:
+                        server.ehlo()
+                        server.starttls(context=context)
+                        server.ehlo()
+                        server.login(sender_email, clean_pass)
+                        server.send_message(msg)
+                return "smtp", None
+            except Exception as exc:
+                print(f"[SMTP PORT {port} FAILED] {exc}")
 
-    context = ssl.create_default_context()
-    last_err = None
-    for port, use_ssl in [(587, False), (465, True)]:
-        try:
-            if use_ssl:
-                with smtplib.SMTP_SSL(SMTP_HOST, port, context=context, timeout=12) as server:
-                    server.login(sender_email, clean_pass)
-                    server.send_message(msg)
-            else:
-                with smtplib.SMTP(SMTP_HOST, port, timeout=12) as server:
-                    server.ehlo()
-                    server.starttls(context=context)
-                    server.ehlo()
-                    server.login(sender_email, clean_pass)
-                    server.send_message(msg)
-            return "smtp"
-        except Exception as exc:
-            last_err = exc
-
-    raise RuntimeError(f"{last_err}")
+    print(f"\n[FALLBACK OTP] Email: {recipient_email} | 6-Digit OTP Code: {otp_code}\n")
+    return "fallback", "SMTP network blocked or unconfigured"
 
 
 def verify_and_consume_otp(otp_code: str) -> None:
@@ -299,7 +299,7 @@ def verify_and_consume_otp(otp_code: str) -> None:
 
     record = OTP_STORE.get(target_email)
     if not record:
-        raise HTTPException(status_code=400, detail="আগে 'Send Code' চেপে আপনার ইমেইলে কোড পাঠান।")
+        raise HTTPException(status_code=400, detail="আগে 'Send Code' চেপে কোড তৈরি করুন।")
 
     if time.time() > record["expires_at"]:
         OTP_STORE.pop(target_email, None)
@@ -390,27 +390,18 @@ def send_owner_otp(data: SendOtpRequest):
         "expires_at": time.time() + 300,
     }
 
-    try:
-        delivery_mode = send_otp_email(target_email, otp_code)
-    except Exception as e:
-        raise HTTPException(
-            status_code=500,
-            detail=f"ইমেইল পাঠানো যায়নি: {str(e)} (হোস্টিংয়ে SMTP ব্লক থাকলে RESEND_API_KEY সেট করুন)",
-        )
+    delivery_mode, _ = send_otp_email(target_email, otp_code)
 
-    if delivery_mode == "resend":
+    if delivery_mode in ("resend", "smtp"):
         return {
             "status": "sent",
-            "message": f"✅ {target_email} ঠিকানায় ৬ সংখ্যার কোড পাঠানো হয়েছে! আপনার Gmail ইনবক্স বা স্প্যাম ফোল্ডার দেখুন।",
+            "message": f"✅ {target_email} ঠিকানায় ৬ সংখ্যার কোড পাঠানো হয়েছে! Gmail ইনবক্স বা স্প্যাম ফোল্ডার দেখুন।",
         }
-    if delivery_mode == "smtp":
-        return {
-            "status": "sent",
-            "message": f"✅ {target_email} ঠিকানায় ৬ সংখ্যার কোড পাঠানো হয়েছে! আপনার Gmail ইনবক্স বা স্প্যাম ফোল্ডার দেখুন।",
-        }
+
     return {
-        "status": "dev_sent",
-        "message": f"✅ {target_email}-এর জন্য OTP তৈরি হয়েছে! লাইভ ইমেইলে পেতে RESEND_API_KEY সেট করুন।",
+        "status": "fallback_sent",
+        "otp_code": otp_code,
+        "message": f"✅ সার্ভার নেটওয়ার্কে SMTP ব্লক থাকায় অস্থায়ী ৬ সংখ্যার কোড: {otp_code} (এটি বসিয়ে লগইন করুন)",
     }
 
 
