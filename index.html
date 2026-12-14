@@ -252,22 +252,9 @@
         }
 
         .fish-card.selected {
-            border: 2px solid #22c55e;
-            background: rgba(34, 197, 94, 0.12);
-            box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.16), 0 12px 24px rgba(2, 6, 23, 0.6);
-        }
-
-        .card-qty-badge {
-            position: absolute;
-            top: 8px;
-            right: 8px;
-            background: #22c55e;
-            color: #052e16;
-            font-size: 11px;
-            font-weight: 700;
-            padding: 3px 8px;
-            border-radius: 999px;
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+            border: 2px solid #38bdf8;
+            background: rgba(14, 165, 233, 0.14);
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16), 0 12px 24px rgba(2, 6, 23, 0.6);
         }
 
         .fish-card img {
@@ -414,12 +401,17 @@
             border-radius: 12px;
             border: 1px solid rgba(148, 163, 184, 0.18);
             background: rgba(15, 23, 42, 0.85);
-            transition: border-color 0.2s ease, background 0.2s ease;
+            transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
         }
 
         .multi-fish-row.active-row {
             border-color: #22c55e;
             background: rgba(34, 197, 94, 0.12);
+        }
+
+        .multi-fish-row.focused-row {
+            border-color: #38bdf8;
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
         }
 
         .multi-fish-info {
@@ -1121,7 +1113,7 @@
                 </div>
                 <div>
                     <label for="customer-phone">মোবাইল নম্বর</label>
-                    <input type="tel" id="customer-phone" placeholder="১০ সংখ্যার নম্বর">
+                    <input type="tel" id="customer-phone" maxlength="10" inputmode="numeric" placeholder="১০ সংখ্যার নম্বর" oninput="this.value = this.value.replace(/\D/g, '').slice(0, 10)">
                 </div>
             </div>
 
@@ -1334,6 +1326,7 @@
 
     let currentFishes = [];
     let selectedQuantities = {};
+    let focusedFishId = null;
     let selectedOrderIds = new Set();
     let lastSnapshot = "";
     let isLoginModalPushed = false;
@@ -1928,16 +1921,29 @@
         }
     }
 
-    function toggleFishCardSelection(fishId) {
+    function selectFishToOrderSection(fishId) {
         const fish = currentFishes.find(f => f.id === fishId);
         if (!fish) return;
-        const currentQty = parseFloat(selectedQuantities[fish.name]) || 0;
-        if (currentQty > 0) {
-            selectedQuantities[fish.name] = 0;
-        } else {
-            selectedQuantities[fish.name] = Math.min(1, fish.quantity);
-        }
+
+        focusedFishId = fishId;
         syncMultiFishUI();
+
+        const targetRow = document.getElementById(`multi-row-${fishId}`);
+        const targetQtyInput = document.getElementById(`multi-qty-${fishId}`);
+        const orderTitle = document.getElementById("order-section-title");
+
+        if (targetRow) {
+            targetRow.scrollIntoView({ behavior: "smooth", block: "center" });
+        } else if (orderTitle) {
+            orderTitle.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+
+        if (targetQtyInput) {
+            setTimeout(() => {
+                targetQtyInput.focus({ preventScroll: true });
+                targetQtyInput.select();
+            }, 260);
+        }
     }
 
     function stepFishQty(fishId, delta) {
@@ -1948,6 +1954,7 @@
         if (nextQty < 0) nextQty = 0;
         if (nextQty > fish.quantity) nextQty = fish.quantity;
         selectedQuantities[fish.name] = nextQty;
+        focusedFishId = fishId;
         syncMultiFishUI();
     }
 
@@ -1958,6 +1965,7 @@
         if (isNaN(val) || val < 0) val = 0;
         if (val > fish.quantity) val = fish.quantity;
         selectedQuantities[fish.name] = val;
+        focusedFishId = fishId;
         syncMultiFishUI(fishId);
     }
 
@@ -1965,6 +1973,7 @@
         currentFishes.forEach(f => {
             selectedQuantities[f.name] = 0;
         });
+        focusedFishId = null;
         syncMultiFishUI();
     }
 
@@ -1974,24 +1983,17 @@
             const row = document.getElementById(`multi-row-${f.id}`);
             const input = document.getElementById(`multi-qty-${f.id}`);
             const card = document.getElementById(`fish-card-${f.id}`);
-            const badge = document.getElementById(`card-badge-${f.id}`);
+            const isFocused = focusedFishId === f.id;
 
             if (row) {
                 row.classList.toggle("active-row", qty > 0);
+                row.classList.toggle("focused-row", isFocused);
             }
             if (input && skipInputId !== f.id) {
                 input.value = qty;
             }
             if (card) {
-                card.classList.toggle("selected", qty > 0);
-            }
-            if (badge) {
-                if (qty > 0) {
-                    badge.style.display = "inline-block";
-                    badge.textContent = `✓ ${qty} কেজি`;
-                } else {
-                    badge.style.display = "none";
-                }
+                card.classList.toggle("selected", isFocused);
             }
         });
         updateEstimate();
@@ -2040,13 +2042,17 @@
         });
         selectedQuantities = nextQuantities;
 
+        if (focusedFishId && !fishes.some(f => f.id === focusedFishId)) {
+            focusedFishId = null;
+        }
+
         fishes.forEach(f => {
             const imgSrc = f.image_url && f.image_url.trim() ? f.image_url : DEFAULT_IMG;
             const qty = selectedQuantities[f.name] || 0;
+            const isFocused = focusedFishId === f.id;
 
             grid.innerHTML += `
-                <div class="fish-card ${qty > 0 ? 'selected' : ''}" id="fish-card-${f.id}" onclick="toggleFishCardSelection(${f.id})">
-                    <span class="card-qty-badge" id="card-badge-${f.id}" style="display:${qty > 0 ? 'inline-block' : 'none'};">✓ ${qty} কেজি</span>
+                <div class="fish-card ${isFocused ? 'selected' : ''}" id="fish-card-${f.id}" onclick="selectFishToOrderSection(${f.id})">
                     <img src="${imgSrc}" alt="${f.name}" onerror="this.src='${DEFAULT_IMG}'">
                     <div class="fish-name">${f.name}</div>
                     <div class="fish-price">₹${f.price} / কেজি</div>
@@ -2055,7 +2061,7 @@
             `;
 
             multiList.innerHTML += `
-                <div class="multi-fish-row ${qty > 0 ? 'active-row' : ''}" id="multi-row-${f.id}">
+                <div class="multi-fish-row ${qty > 0 ? 'active-row' : ''} ${isFocused ? 'focused-row' : ''}" id="multi-row-${f.id}">
                     <div class="multi-fish-info">
                         <img src="${imgSrc}" alt="${f.name}" class="multi-fish-thumb" onerror="this.src='${DEFAULT_IMG}'">
                         <div class="multi-fish-meta">
@@ -2099,8 +2105,10 @@
         const nameInput = document.getElementById("customer-name");
         const phoneInput = document.getElementById("customer-phone");
         const name = nameInput.value.trim();
-        const phone = phoneInput.value.trim();
+        const phone = phoneInput.value.replace(/\D/g, "").trim();
         const resultEl = document.getElementById("order-result");
+
+        phoneInput.value = phone;
 
         const itemsToOrder = currentFishes
             .map(f => ({
@@ -2109,32 +2117,39 @@
             }))
             .filter(item => item.quantity > 0);
 
-        const missingFields = [];
-        if (!name) missingFields.push("আপনার নাম");
-        if (!phone) missingFields.push("মোবাইল নম্বর");
-        if (itemsToOrder.length === 0) missingFields.push("মাছের পরিমাণ (কেজি)");
+        const isPhoneValid = phone.length === 10;
 
-        if (missingFields.length > 0) {
+        if (!name && !phone && itemsToOrder.length === 0) {
             resultEl.style.color = "#f87171";
+            resultEl.textContent = "❌ দয়া করে আপনার নাম, ১০ সংখ্যার মোবাইল নম্বর এবং মাছের পরিমাণ (কেজি) সবগুলো এন্ট্রি করুন।";
+            nameInput.focus();
+            return;
+        }
 
-            if (missingFields.length === 3) {
-                resultEl.textContent = "❌ দয়া করে আপনার নাম, মোবাইল নম্বর এবং মাছের পরিমাণ (কেজি) সবগুলো এন্ট্রি করুন।";
-                nameInput.focus();
-            } else if (missingFields.length === 1) {
-                if (!name) {
-                    resultEl.textContent = "❌ দয়া করে আপনার নাম এন্ট্রি করুন।";
-                    nameInput.focus();
-                } else if (!phone) {
-                    resultEl.textContent = "❌ দয়া করে আপনার মোবাইল নম্বর এন্ট্রি করুন।";
-                    phoneInput.focus();
-                } else {
-                    resultEl.textContent = "❌ দয়া করে অন্তত একটি মাছের পরিমাণ (কেজি) এন্ট্রি করুন।";
-                }
-            } else {
-                resultEl.textContent = `❌ দয়া করে ${missingFields.join(" এবং ")} এন্ট্রি করুন।`;
-                if (!name) nameInput.focus();
-                else if (!phone) phoneInput.focus();
-            }
+        if (!name) {
+            resultEl.style.color = "#f87171";
+            resultEl.textContent = "❌ দয়া করে আপনার নাম এন্ট্রি করুন।";
+            nameInput.focus();
+            return;
+        }
+
+        if (!phone) {
+            resultEl.style.color = "#f87171";
+            resultEl.textContent = "❌ দয়া করে ১০ সংখ্যার মোবাইল নম্বর এন্ট্রি করুন।";
+            phoneInput.focus();
+            return;
+        }
+
+        if (!isPhoneValid) {
+            resultEl.style.color = "#f87171";
+            resultEl.textContent = "❌ মোবাইল নম্বর অবশ্যই ঠিক ১০ সংখ্যার হতে হবে।";
+            phoneInput.focus();
+            return;
+        }
+
+        if (itemsToOrder.length === 0) {
+            resultEl.style.color = "#f87171";
+            resultEl.textContent = "❌ দয়া করে অন্তত একটি মাছের পরিমাণ (কেজি) এন্ট্রি করুন।";
             return;
         }
 
@@ -2168,6 +2183,7 @@
             resultEl.style.color = "#4ade80";
             resultEl.textContent = "✅ " + completedMessages.join(" | ");
             selectedQuantities = {};
+            focusedFishId = null;
             await loadFishes(true);
         } catch (err) {
             resultEl.style.color = "#f87171";
@@ -2530,3 +2546,4 @@
 </script>
 </body>
 </html>
+```[cite: 4, 9, 10]
