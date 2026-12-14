@@ -1320,6 +1320,7 @@
     const API_URL = "";
     const OWNER_SECURITY_EMAIL = "anandajana8487@gmail.com";
     const AUTH_TOKEN_KEY = "fish_shop_owner_token";
+    const DEVICE_ID_KEY = "fish_shop_device_id";
     const VIEW_KEY = "fish_shop_active_view";
     const OWNER_SUBVIEW_KEY = "fish_shop_owner_subview";
     const DEFAULT_IMG = "https://commons.wikimedia.org/wiki/Special:FilePath/Labeo_rohita.JPG?width=250";
@@ -1332,6 +1333,15 @@
     let isLoginModalPushed = false;
     let isSideMenuPushed = false;
     let savedScrollY = 0;
+
+    function getDeviceId() {
+        let devId = localStorage.getItem(DEVICE_ID_KEY);
+        if (!devId) {
+            devId = "dev_" + Math.random().toString(36).slice(2, 12) + "_" + Date.now().toString(36);
+            localStorage.setItem(DEVICE_ID_KEY, devId);
+        }
+        return devId;
+    }
 
     function getAuthToken() {
         return sessionStorage.getItem(AUTH_TOKEN_KEY) || "";
@@ -1682,7 +1692,7 @@
             const res = await fetch(`${API_URL}/owner/send-otp`, {
                 method: "POST",
                 headers: authHeaders({ "Content-Type": "application/json" }),
-                body: JSON.stringify({ email: OWNER_SECURITY_EMAIL })
+                body: JSON.stringify({ email: OWNER_SECURITY_EMAIL, device_id: getDeviceId() })
             });
             const data = await res.json();
             if (!res.ok) {
@@ -1740,7 +1750,7 @@
         errEl.textContent = "";
         statusEl.textContent = "";
 
-        if (!otpVal || otpVal.length !== 6) {
+        if (!otpVal) {
             errEl.textContent = "❌ অনুগ্রহ করে ইমেইলে আসা ৬ সংখ্যার কোড দিন।";
             return;
         }
@@ -1754,7 +1764,8 @@
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     email: OWNER_SECURITY_EMAIL,
-                    otp_code: otpVal
+                    otp_code: otpVal,
+                    device_id: getDeviceId()
                 })
             });
 
@@ -1810,7 +1821,8 @@
                     email: OWNER_SECURITY_EMAIL,
                     otp_code: otpVal,
                     new_username: newUser,
-                    new_password: newPass
+                    new_password: newPass,
+                    device_id: getDeviceId()
                 })
             });
             if (await handleUnauthorizedResponse(res)) return;
@@ -1883,7 +1895,7 @@
             const res = await fetch(`${API_URL}/owner/login`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ username, password })
+                body: JSON.stringify({ username, password, device_id: getDeviceId() })
             });
             const data = await res.json();
             if (!res.ok) {
