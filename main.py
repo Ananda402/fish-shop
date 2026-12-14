@@ -6,6 +6,7 @@ import ssl
 import time
 import json
 import urllib.request
+import urllib.error
 from datetime import datetime
 from email.message import EmailMessage
 from typing import List, Optional
@@ -32,6 +33,7 @@ DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 USE_POSTGRES = bool(DATABASE_URL)
 
 OWNER_SECURITY_EMAIL = "anandajana8487@gmail.com"
+BREVO_API_KEY = os.getenv("BREVO_API_KEY", "").strip()
 SMTP_HOST = os.getenv("SMTP_HOST", "smtp.gmail.com").strip()
 SMTP_EMAIL = os.getenv("SMTP_EMAIL", OWNER_SECURITY_EMAIL).strip()
 SMTP_APP_PASSWORD = os.getenv("SMTP_APP_PASSWORD", "").replace(" ", "").strip()
@@ -217,22 +219,53 @@ class BulkDeleteOrdersRequest(BaseModel):
 
 
 def send_otp_email(recipient_email: str, otp_code: str) -> bool:
-    clean_pass = os.getenv("SMTP_APP_PASSWORD", SMTP_APP_PASSWORD).replace(" ", "").strip()
     sender_email = os.getenv("SMTP_EMAIL", SMTP_EMAIL).strip() or OWNER_SECURITY_EMAIL
+    brevo_key = os.getenv("BREVO_API_KEY", BREVO_API_KEY).strip()
 
+    email_subject = f"🐟 Fish Shop Security Verification Code: {otp_code}"
+    email_text = (
+        f"আপনার তাজা মাছের দোকানের Owner লগইন / পাসওয়ার্ড পরিবর্তনের জন্য ৬ সংখ্যার সিকিউরিটি কোড হলো:\n\n"
+        f"{otp_code}\n\n"
+        f"এই কোডটি ৫ মিনিট পর্যন্ত কার্যকর থাকবে। আপনি এই অনুরোধ না করে থাকলে ইমেইলটি উপেক্ষা করুন।"
+    )
+
+    # ১. Brevo HTTPS API (Port 443 - Render-এ ১০০% কাজ করে)
+    if brevo_key:
+        payload = {
+            "sender": {"name": "Ananda Fish Shop", "email": sender_email},
+            "to": [{"email": recipient_email}],
+            "subject": email_subject,
+            "textContent": email_text,
+        }
+        req = urllib.request.Request(
+            "https://api.brevo.com/v3/smtp/email",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={
+                "accept": "application/json",
+                "api-key": brevo_key,
+                "content-type": "application/json",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                if resp.status in (200, 201, 202):
+                    return True
+        except urllib.error.HTTPError as e:
+            err_body = e.read().decode("utf-8", errors="ignore")
+            raise RuntimeError(f"Brevo API Error ({e.code}): {err_body}")
+
+    # ২. ব্যাকআপ SMTP (লোকাল পিসি বা Paid Render-এর জন্য)
+    clean_pass = os.getenv("SMTP_APP_PASSWORD", SMTP_APP_PASSWORD).replace(" ", "").strip()
     if not sender_email or not clean_pass:
         print(f"\n[DEV MODE OTP] Email: {recipient_email} | 6-Digit OTP Code: {otp_code}\n")
         return False
 
     msg = EmailMessage()
-    msg["Subject"] = f"🐟 Fish Shop Security Verification Code: {otp_code}"
+    msg["Subject"] = email_subject
     msg["From"] = sender_email
     msg["To"] = recipient_email
-    msg.set_content(
-        f"আপনার তাজা মাছের দোকানের Owner লগইন / পাসওয়ার্ড পরিবর্তনের জন্য ৬ সংখ্যার সিকিউরিটি কোড হলো:\n\n"
-        f"{otp_code}\n\n"
-        f"এই কোডটি ৫ মিনিট পর্যন্ত কার্যকর থাকবে। আপনি এই অনুরোধ না করে থাকলে ইমেইলটি উপেক্ষা করুন।"
-    )
+    msg.set_content(email_text)
 
     try:
         context = ssl.create_default_context()
@@ -328,19 +361,21 @@ def send_owner_otp(data: SendOtpRequest):
     }
 
     try:
-        sent_via_smtp = send_otp_email(target_email, otp_code)
+        sent_via_email = send_otp_email(target_email, otp_code)
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"ইমেইল পাঠানো যায়নি: {str(e)}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"ইমেইল পাঠানো যায়নি (Render-এ BREVO_API_KEY সেট করুন): {str(e)}",
+        )
 
-    if sent_via_smtp:
+    if sent_via_email:
         return {
             "status": "sent",
             "message": f"✅ {target_email} ঠিকানায় ৬ সংখ্যার কোড পাঠানো হয়েছে! আপনার Gmail ইনবক্স বা স্প্যাম ফোল্ডার দেখুন।",
         }
     return {
         "status": "dev_sent",
-        "message": f"✅ {target_email}-এর জন্য OTP তৈরি হয়েছে! Render-এ SMTP_APP_PASSWORD সেট করলে সরাসরি Gmail-এ যাবে।",
-        "otp_code": otp_code,
+        "message": f"✅ {target_email}-এর জন্য OTP তৈরি হয়েছে! Render-এ BREVO_API_KEY সেট করলে সরাসরি Gmail-এ যাবে।",
     }
 
 
