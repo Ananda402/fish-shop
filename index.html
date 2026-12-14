@@ -1319,7 +1319,7 @@
 <script>
     const API_URL = "";
     const OWNER_SECURITY_EMAIL = "anandajana8487@gmail.com";
-    const AUTH_KEY = "fish_shop_owner_unlocked";
+    const AUTH_TOKEN_KEY = "fish_shop_owner_token";
     const VIEW_KEY = "fish_shop_active_view";
     const OWNER_SUBVIEW_KEY = "fish_shop_owner_subview";
     const DEFAULT_IMG = "https://commons.wikimedia.org/wiki/Special:FilePath/Labeo_rohita.JPG?width=250";
@@ -1332,6 +1332,40 @@
     let isLoginModalPushed = false;
     let isSideMenuPushed = false;
     let savedScrollY = 0;
+
+    function getAuthToken() {
+        return sessionStorage.getItem(AUTH_TOKEN_KEY) || "";
+    }
+
+    function setAuthToken(token) {
+        if (token) {
+            sessionStorage.setItem(AUTH_TOKEN_KEY, token);
+        } else {
+            sessionStorage.removeItem(AUTH_TOKEN_KEY);
+        }
+    }
+
+    function isOwnerAuthenticated() {
+        return Boolean(getAuthToken());
+    }
+
+    function authHeaders(extraHeaders = {}) {
+        const token = getAuthToken();
+        const headers = { ...extraHeaders };
+        if (token) {
+            headers["Authorization"] = `Bearer ${token}`;
+        }
+        return headers;
+    }
+
+    async function handleUnauthorizedResponse(res) {
+        if (res.status === 401) {
+            setAuthToken("");
+            navigateToAppRoute("customer", "dashboard", "replace");
+            return true;
+        }
+        return false;
+    }
 
     function lockPageScroll(lock) {
         const htmlEl = document.documentElement;
@@ -1481,7 +1515,7 @@
 
     function navigateToAppRoute(mode, subview = "dashboard", historyAction = "push") {
         lockPageScroll(false);
-        const isLoggedIn = sessionStorage.getItem(AUTH_KEY) === "true";
+        const isLoggedIn = isOwnerAuthenticated();
         const effectiveMode = (isLoggedIn && mode === "owner") ? "owner" : "customer";
         const effectiveSubview = effectiveMode === "owner" ? (subview || "dashboard") : "dashboard";
 
@@ -1525,7 +1559,7 @@
         }
 
         const state = event.state;
-        const isLoggedIn = sessionStorage.getItem(AUTH_KEY) === "true";
+        const isLoggedIn = isOwnerAuthenticated();
 
         if (state && state.appView === "owner" && isLoggedIn) {
             sessionStorage.setItem(VIEW_KEY, "owner");
@@ -1562,7 +1596,11 @@
     async function loadOwnerSettingsData() {
         applyMaskedEmailDisplays();
         try {
-            const res = await fetch(`${API_URL}/owner/settings?t=${Date.now()}`, { cache: "no-store" });
+            const res = await fetch(`${API_URL}/owner/settings?t=${Date.now()}`, {
+                cache: "no-store",
+                headers: authHeaders()
+            });
+            if (await handleUnauthorizedResponse(res)) return;
             if (!res.ok) return;
             const data = await res.json();
             document.getElementById("setting-username").value = data.username || "owner";
@@ -1643,7 +1681,7 @@
         try {
             const res = await fetch(`${API_URL}/owner/send-otp`, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: authHeaders({ "Content-Type": "application/json" }),
                 body: JSON.stringify({ email: OWNER_SECURITY_EMAIL })
             });
             const data = await res.json();
@@ -1656,9 +1694,6 @@
             msgEl.textContent = data.message || `✅ ${maskedEmail} ইমেইলে ৬ সংখ্যার কোড পাঠানো হয়েছে।`;
             const targetOtpInput = document.getElementById(isForgot ? "forgot-otp-input" : "setting-otp");
             if (targetOtpInput) {
-                if (data.otp_code) {
-                    targetOtpInput.value = data.otp_code;
-                }
                 targetOtpInput.focus();
             }
         } catch (err) {
@@ -1723,11 +1758,6 @@
                 })
             });
 
-            if (res.status === 404) {
-                errEl.textContent = "❌ ব্যাকএন্ডে /owner/verify-otp-login এন্ডপয়েন্ট যোগ করতে হবে।";
-                return;
-            }
-
             const data = await res.json();
 
             if (!res.ok) {
@@ -1735,7 +1765,9 @@
                 return;
             }
 
-            sessionStorage.setItem(AUTH_KEY, "true");
+            if (data.token) {
+                setAuthToken(data.token);
+            }
             document.getElementById("forgot-otp-input").value = "";
             resetPasswordField("owner-password-input", "toggle-login-password-btn");
             document.getElementById("owner-login-modal").classList.remove("show");
@@ -1773,7 +1805,7 @@
         try {
             const res = await fetch(`${API_URL}/owner/verify-update-credentials`, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: authHeaders({ "Content-Type": "application/json" }),
                 body: JSON.stringify({
                     email: OWNER_SECURITY_EMAIL,
                     otp_code: otpVal,
@@ -1781,6 +1813,7 @@
                     new_password: newPass
                 })
             });
+            if (await handleUnauthorizedResponse(res)) return;
             const data = await res.json();
             if (!res.ok) {
                 msgEl.style.color = "#f87171";
@@ -1857,7 +1890,9 @@
                 errEl.textContent = "❌ " + (data.detail || "ভুল Username বা Password!");
                 return;
             }
-            sessionStorage.setItem(AUTH_KEY, "true");
+            if (data.token) {
+                setAuthToken(data.token);
+            }
             resetPasswordField("owner-password-input", "toggle-login-password-btn");
             document.getElementById("owner-login-modal").classList.remove("show");
 
@@ -1885,13 +1920,13 @@
         document.getElementById("side-menu-backdrop").classList.remove("show");
         document.getElementById("side-menu-drawer").classList.remove("open");
         isSideMenuPushed = false;
-        sessionStorage.removeItem(AUTH_KEY);
+        setAuthToken("");
         navigateToAppRoute("customer", "dashboard", "replace");
     }
 
     function renderPageMode(mode, subview = "dashboard") {
         lockPageScroll(false);
-        const isLoggedIn = sessionStorage.getItem(AUTH_KEY) === "true";
+        const isLoggedIn = isOwnerAuthenticated();
         const showOwnerOnly = isLoggedIn && mode === "owner";
 
         const customerView = document.getElementById("customer-view");
@@ -2197,7 +2232,11 @@
     async function loadAdminFishes() {
         const tbody = document.getElementById("admin-fish-table");
         try {
-            const res = await fetch(`${API_URL}/admin/fishes?t=${Date.now()}`, { cache: "no-store" });
+            const res = await fetch(`${API_URL}/admin/fishes?t=${Date.now()}`, {
+                cache: "no-store",
+                headers: authHeaders()
+            });
+            if (await handleUnauthorizedResponse(res)) return;
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             const data = await res.json();
             tbody.innerHTML = "";
@@ -2254,9 +2293,10 @@
             };
             const res = await fetch(`${API_URL}/admin/edit-fish/${fishId}`, {
                 method: "PUT",
-                headers: { "Content-Type": "application/json" },
+                headers: authHeaders({ "Content-Type": "application/json" }),
                 body: JSON.stringify(payload)
             });
+            if (await handleUnauthorizedResponse(res)) return;
             const data = await res.json();
             if (!res.ok) {
                 alert("❌ ছবি আপডেট করা যায়নি: " + (data.detail || res.status));
@@ -2288,9 +2328,10 @@
             };
             const res = await fetch(`${API_URL}/admin/edit-fish/${fishId}`, {
                 method: "PUT",
-                headers: { "Content-Type": "application/json" },
+                headers: authHeaders({ "Content-Type": "application/json" }),
                 body: JSON.stringify(payload)
             });
+            if (await handleUnauthorizedResponse(res)) return;
             const data = await res.json();
             if (!res.ok) {
                 alert("❌ আপডেট করা যায়নি: " + (data.detail || res.status));
@@ -2310,9 +2351,10 @@
         try {
             const res = await fetch(`${API_URL}/admin/toggle-fish`, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: authHeaders({ "Content-Type": "application/json" }),
                 body: JSON.stringify({ fish_id: fishId, is_available: isChecked })
             });
+            if (await handleUnauthorizedResponse(res)) return;
             if (!res.ok) {
                 const err = await res.json();
                 alert(err.detail || "স্ট্যাটাস পরিবর্তন করা যায়নি");
@@ -2354,9 +2396,10 @@
 
             const res = await fetch(`${API_URL}/admin/update-fish`, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: authHeaders({ "Content-Type": "application/json" }),
                 body: JSON.stringify(payload)
             });
+            if (await handleUnauthorizedResponse(res)) return;
             const data = await res.json();
             if (!res.ok) {
                 alert("❌ যোগ করা যায়নি: " + (data.detail || res.status));
@@ -2420,8 +2463,10 @@
 
         try {
             const res = await fetch(`${API_URL}/admin/orders/${orderId}`, {
-                method: "DELETE"
+                method: "DELETE",
+                headers: authHeaders()
             });
+            if (await handleUnauthorizedResponse(res)) return;
             const data = await res.json();
             if (!res.ok) {
                 alert("❌ " + (data.detail || "অর্ডার ডিলিট করা যায়নি।"));
@@ -2445,9 +2490,10 @@
         try {
             const res = await fetch(`${API_URL}/admin/orders/bulk-delete`, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: authHeaders({ "Content-Type": "application/json" }),
                 body: JSON.stringify({ order_ids: ids })
             });
+            if (await handleUnauthorizedResponse(res)) return;
             const data = await res.json();
             if (!res.ok) {
                 alert("❌ " + (data.detail || "নির্বাচিত অর্ডার ডিলিট করা যায়নি।"));
@@ -2465,7 +2511,11 @@
     async function loadOrders() {
         const tbody = document.getElementById("order-table");
         try {
-            const res = await fetch(`${API_URL}/admin/orders?t=${Date.now()}`, { cache: "no-store" });
+            const res = await fetch(`${API_URL}/admin/orders?t=${Date.now()}`, {
+                cache: "no-store",
+                headers: authHeaders()
+            });
+            if (await handleUnauthorizedResponse(res)) return;
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             const data = await res.json();
             const orders = data.orders || [];
@@ -2515,7 +2565,7 @@
     initDev3Motion();
 
     (function initHistoryNavigation() {
-        const isLoggedIn = sessionStorage.getItem(AUTH_KEY) === "true";
+        const isLoggedIn = isOwnerAuthenticated();
         const savedView = sessionStorage.getItem(VIEW_KEY) || "customer";
         const savedSubview = sessionStorage.getItem(OWNER_SUBVIEW_KEY) || "dashboard";
 
@@ -2533,13 +2583,13 @@
     })();
 
     setInterval(() => {
-        if (sessionStorage.getItem(AUTH_KEY) !== "true" || sessionStorage.getItem(VIEW_KEY) !== "owner") {
+        if (!isOwnerAuthenticated() || sessionStorage.getItem(VIEW_KEY) !== "owner") {
             loadFishes(false);
         }
     }, 5000);
 
     document.addEventListener("visibilitychange", () => {
-        if (!document.hidden && (sessionStorage.getItem(AUTH_KEY) !== "true" || sessionStorage.getItem(VIEW_KEY) !== "owner")) {
+        if (!document.hidden && (!isOwnerAuthenticated() || sessionStorage.getItem(VIEW_KEY) !== "owner")) {
             loadFishes(true);
         }
     });
