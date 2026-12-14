@@ -8,6 +8,8 @@ import smtplib
 import sqlite3
 import ssl
 import time
+import urllib.error
+import urllib.request
 from datetime import datetime
 from email.message import EmailMessage
 from typing import List, Optional
