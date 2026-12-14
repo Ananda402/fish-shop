@@ -41,7 +41,6 @@
             position: relative;
         }
 
-        /* DEV3 Motion Ambient Glow Orbs */
         .motion-orb {
             position: fixed;
             border-radius: 9999px;
@@ -363,7 +362,6 @@
             box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
         }
 
-        /* Multi-fish selector list in order box */
         .multi-fish-section {
             margin-top: 14px;
         }
@@ -497,7 +495,6 @@
             font-size: 15px !important;
         }
 
-        /* Password Show / Hide Wrapper */
         .password-wrapper {
             position: relative;
             display: flex;
@@ -590,7 +587,6 @@
             border-radius: 12px;
         }
 
-        /* Left Side Menu (Drawer) */
         .side-menu-backdrop {
             position: fixed;
             inset: 0;
@@ -701,7 +697,6 @@
             color: #ffffff;
         }
 
-        /* Owner Login Modal */
         .modal-backdrop {
             position: fixed;
             inset: 0;
@@ -824,7 +819,6 @@
             line-height: 1.35;
         }
 
-        /* Owner Only Page */
         .owner-page {
             display: none;
             margin-top: 4px;
@@ -960,6 +954,47 @@
             transform: translateY(-1px);
         }
 
+        .delete-selected-btn {
+            min-height: 38px;
+            padding: 6px 12px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
+            color: #ffffff;
+            border: 1px solid rgba(248, 113, 113, 0.35);
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 13px;
+        }
+
+        .delete-selected-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .row-delete-btn {
+            min-height: 34px;
+            padding: 5px 10px;
+            border-radius: 8px;
+            background: rgba(239, 68, 68, 0.18);
+            color: #fca5a5;
+            border: 1px solid rgba(248, 113, 113, 0.4);
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 12px;
+        }
+
+        .row-delete-btn:hover {
+            background: rgba(239, 68, 68, 0.35);
+            color: #ffffff;
+        }
+
+        .order-chk {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+            accent-color: #ef4444;
+        }
+
         .photo-btn {
             display: inline-flex;
             align-items: center;
@@ -1073,7 +1108,6 @@
         </div>
     </div>
 
-    <!-- Customer Only View -->
     <div class="customer-view" id="customer-view">
         <h2>আজকের উপলব্ধ মাছের তালিকা</h2>
         <div class="fish-grid" id="fish-list"></div>
@@ -1107,9 +1141,7 @@
         </div>
     </div>
 
-    <!-- Owner Only View -->
     <div class="owner-page" id="owner-page">
-        <!-- 1. Dashboard View (Only Fish Name, Price, Stock & Photo) -->
         <div class="owner-subview show" id="owner-dashboard-view">
             <h2>মাছের তালিকা, নাম, দাম ও স্টক</h2>
             <div class="hint">💡 নাম, দাম বা স্টক বদলে <b>Enter</b> চাপলে বা বাইরে ক্লিক করলেই সেভ হবে; ছবি বদলাতে <b>📷 বদলান</b> চাপুন।</div>
@@ -1127,7 +1159,6 @@
             </table>
         </div>
 
-        <!-- 2. Add New Fish View (Inside Menu) -->
         <div class="owner-subview" id="owner-add-fish-view">
             <div class="settings-card">
                 <div class="settings-header">
@@ -1156,11 +1187,11 @@
             </div>
         </div>
 
-        <!-- 3. Orders View (Inside Menu) -->
         <div class="owner-subview" id="owner-orders-view">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
                 <h2 style="margin:0; border:none; padding:0;">📦 আগত অর্ডারসমূহ</h2>
-                <div style="display:flex; gap:6px;">
+                <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                    <button class="delete-selected-btn" id="bulk-delete-orders-btn" type="button" disabled onclick="deleteSelectedOrders()">🗑️ Delete Selected (0)</button>
                     <button class="action-btn" type="button" onclick="loadOrders()" style="background:linear-gradient(135deg,#0284c7,#2563eb); min-height:38px; padding:6px 12px; font-size:13px;">🔄 রিফ্রেশ</button>
                     <button type="button" class="corner-back-btn" onclick="navigateToAppRoute('owner', 'dashboard')">← Dashboard</button>
                 </div>
@@ -1168,19 +1199,22 @@
             <table>
                 <thead>
                     <tr>
+                        <th style="width:42px; text-align:center;">
+                            <input type="checkbox" class="order-chk" id="select-all-orders-chk" title="সব সিলেক্ট করুন" onchange="toggleSelectAllOrders(this.checked)">
+                        </th>
                         <th>ID</th>
                         <th>কাস্টমার ও ফোন</th>
                         <th>মাছ ও পরিমাণ</th>
                         <th>মোট দাম</th>
                         <th>মাধ্যম</th>
                         <th>সময়</th>
+                        <th style="text-align:center;">অ্যাকশন</th>
                     </tr>
                 </thead>
                 <tbody id="order-table"></tbody>
             </table>
         </div>
 
-        <!-- 4. Settings View (Inside Menu) -->
         <div class="owner-subview" id="owner-settings-view">
             <div class="settings-card">
                 <div class="settings-header">
@@ -1224,7 +1258,6 @@
     </div>
 </div>
 
-<!-- Left Top 3-Dot Side Menu -->
 <div class="side-menu-backdrop" id="side-menu-backdrop" onclick="closeSideMenu()"></div>
 <aside class="side-menu-drawer" id="side-menu-drawer">
     <div class="side-menu-header">
@@ -1240,13 +1273,11 @@
     </div>
 </aside>
 
-<!-- Owner Username & Password Login Modal (with Forgot 6-Digit Code Login) -->
 <div class="modal-backdrop" id="owner-login-modal">
     <div class="modal-card">
         <h3>🔑 Owner Login</h3>
         <p id="login-subtitle" style="color:#94a3b8; font-size:13px; margin:0 0 8px; text-align:center;">Username এবং Password দিয়ে Owner Page-এ যান</p>
 
-        <!-- Standard Username/Password Form -->
         <div id="standard-login-form">
             <div class="modal-field">
                 <label for="owner-username-input">Username</label>
@@ -1268,7 +1299,6 @@
             </div>
         </div>
 
-        <!-- Forgot 6-Digit Code Login Form -->
         <div class="forgot-box" id="forgot-login-box">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
                 <span style="font-size:13px; font-weight:700; color:#38bdf8;">📧 6-Digit Code Login</span>
@@ -1303,7 +1333,8 @@
     const DEFAULT_IMG = "https://commons.wikimedia.org/wiki/Special:FilePath/Labeo_rohita.JPG?width=250";
 
     let currentFishes = [];
-    let selectedQuantities = {}; // { [fishName]: qty }, default 0
+    let selectedQuantities = {};
+    let selectedOrderIds = new Set();
     let lastSnapshot = "";
     let isLoginModalPushed = false;
     let isSideMenuPushed = false;
@@ -1343,15 +1374,13 @@
 
         if (drawer) {
             drawer.addEventListener("wheel", (e) => {
-                const el = drawer;
-                if (el.scrollHeight <= el.clientHeight) {
+                if (drawer.scrollHeight <= drawer.clientHeight) {
                     e.preventDefault();
                 }
             }, { passive: false });
 
             drawer.addEventListener("touchmove", (e) => {
-                const el = drawer;
-                if (el.scrollHeight <= el.clientHeight) {
+                if (drawer.scrollHeight <= drawer.clientHeight) {
                     e.preventDefault();
                 }
             }, { passive: false });
@@ -1447,7 +1476,6 @@
         });
     }
 
-    /* Native Device / Browser Back Button & Edge Swipe Navigation */
     function getHashForState(mode, subview) {
         if (mode === "owner") {
             if (subview === "add-fish") return "#owner-add-fish";
@@ -1900,7 +1928,6 @@
         }
     }
 
-    /* Multi-fish selection & default 0 quantity logic */
     function toggleFishCardSelection(fishId) {
         const fish = currentFishes.find(f => f.id === fishId);
         if (!fish) return;
@@ -2069,8 +2096,10 @@
 
     async function submitOrder() {
         const btn = document.getElementById("order-btn");
-        const name = document.getElementById("customer-name").value.trim() || "Customer";
-        const phone = document.getElementById("customer-phone").value.trim();
+        const nameInput = document.getElementById("customer-name");
+        const phoneInput = document.getElementById("customer-phone");
+        const name = nameInput.value.trim();
+        const phone = phoneInput.value.trim();
         const resultEl = document.getElementById("order-result");
 
         const itemsToOrder = currentFishes
@@ -2080,9 +2109,32 @@
             }))
             .filter(item => item.quantity > 0);
 
-        if (!phone || itemsToOrder.length === 0) {
+        const missingFields = [];
+        if (!name) missingFields.push("আপনার নাম");
+        if (!phone) missingFields.push("মোবাইল নম্বর");
+        if (itemsToOrder.length === 0) missingFields.push("মাছের পরিমাণ (কেজি)");
+
+        if (missingFields.length > 0) {
             resultEl.style.color = "#f87171";
-            resultEl.textContent = "❌ দয়া করে মোবাইল নম্বর দিন এবং অন্তত একটি মাছের পরিমাণ (0-এর বেশি) লিখুন।";
+
+            if (missingFields.length === 3) {
+                resultEl.textContent = "❌ দয়া করে আপনার নাম, মোবাইল নম্বর এবং মাছের পরিমাণ (কেজি) সবগুলো এন্ট্রি করুন।";
+                nameInput.focus();
+            } else if (missingFields.length === 1) {
+                if (!name) {
+                    resultEl.textContent = "❌ দয়া করে আপনার নাম এন্ট্রি করুন।";
+                    nameInput.focus();
+                } else if (!phone) {
+                    resultEl.textContent = "❌ দয়া করে আপনার মোবাইল নম্বর এন্ট্রি করুন।";
+                    phoneInput.focus();
+                } else {
+                    resultEl.textContent = "❌ দয়া করে অন্তত একটি মাছের পরিমাণ (কেজি) এন্ট্রি করুন।";
+                }
+            } else {
+                resultEl.textContent = `❌ দয়া করে ${missingFields.join(" এবং ")} এন্ট্রি করুন।`;
+                if (!name) nameInput.focus();
+                else if (!phone) phoneInput.focus();
+            }
             return;
         }
 
@@ -2310,35 +2362,135 @@
         }
     }
 
+    function syncOrderSelectionUI() {
+        const checkboxes = Array.from(document.querySelectorAll(".order-row-chk"));
+        const checkedCount = checkboxes.filter(chk => chk.checked).length;
+        const selectAllChk = document.getElementById("select-all-orders-chk");
+        const bulkBtn = document.getElementById("bulk-delete-orders-btn");
+
+        if (selectAllChk) {
+            selectAllChk.checked = checkboxes.length > 0 && checkedCount === checkboxes.length;
+            selectAllChk.indeterminate = checkedCount > 0 && checkedCount < checkboxes.length;
+        }
+        if (bulkBtn) {
+            bulkBtn.disabled = checkedCount === 0;
+            bulkBtn.textContent = `🗑️ Delete Selected (${checkedCount})`;
+        }
+    }
+
+    function toggleSingleOrderSelect(orderId, isChecked) {
+        if (isChecked) {
+            selectedOrderIds.add(orderId);
+        } else {
+            selectedOrderIds.delete(orderId);
+        }
+        syncOrderSelectionUI();
+    }
+
+    function toggleSelectAllOrders(isChecked) {
+        selectedOrderIds.clear();
+        document.querySelectorAll(".order-row-chk").forEach(chk => {
+            chk.checked = isChecked;
+            const oid = parseInt(chk.dataset.orderId, 10);
+            if (isChecked && !isNaN(oid)) {
+                selectedOrderIds.add(oid);
+            }
+        });
+        syncOrderSelectionUI();
+    }
+
+    async function deleteSingleOrder(orderId) {
+        if (!confirm(`আপনি কি নিশ্চিতভাবে অর্ডার #${orderId} ডিলিট করতে চান?`)) return;
+
+        try {
+            const res = await fetch(`${API_URL}/admin/orders/${orderId}`, {
+                method: "DELETE"
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                alert("❌ " + (data.detail || "অর্ডার ডিলিট করা যায়নি।"));
+                return;
+            }
+            selectedOrderIds.delete(orderId);
+            await loadOrders();
+        } catch (err) {
+            alert("❌ সার্ভার এরর: " + err.message);
+        }
+    }
+
+    async function deleteSelectedOrders() {
+        const ids = Array.from(selectedOrderIds);
+        if (ids.length === 0) return;
+        if (!confirm(`আপনি কি নিশ্চিতভাবে নির্বাচিত ${ids.length}টি অর্ডার ডিলিট করতে চান?`)) return;
+
+        const bulkBtn = document.getElementById("bulk-delete-orders-btn");
+        if (bulkBtn) bulkBtn.disabled = true;
+
+        try {
+            const res = await fetch(`${API_URL}/admin/orders/bulk-delete`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ order_ids: ids })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                alert("❌ " + (data.detail || "নির্বাচিত অর্ডার ডিলিট করা যায়নি।"));
+                syncOrderSelectionUI();
+                return;
+            }
+            selectedOrderIds.clear();
+            await loadOrders();
+        } catch (err) {
+            alert("❌ সার্ভার এরর: " + err.message);
+            syncOrderSelectionUI();
+        }
+    }
+
     async function loadOrders() {
         const tbody = document.getElementById("order-table");
         try {
             const res = await fetch(`${API_URL}/admin/orders?t=${Date.now()}`, { cache: "no-store" });
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             const data = await res.json();
+            const orders = data.orders || [];
             tbody.innerHTML = "";
 
-            if (!data.orders || data.orders.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:12px; color:#94a3b8;">এখনো কোনো অর্ডার আসেনি।</td></tr>`;
+            const validIds = new Set(orders.map(o => o.id));
+            selectedOrderIds = new Set(Array.from(selectedOrderIds).filter(id => validIds.has(id)));
+
+            if (orders.length === 0) {
+                selectedOrderIds.clear();
+                tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:12px; color:#94a3b8;">এখনো কোনো অর্ডার আসেনি।</td></tr>`;
+                syncOrderSelectionUI();
                 return;
             }
 
-            data.orders.forEach(o => {
+            orders.forEach(o => {
                 const badge = o.source && o.source.includes("Call")
                     ? `<span class="badge-call">📞 ${o.source}</span>`
                     : `<span class="badge-app">📱 ${o.source}</span>`;
+                const isSelected = selectedOrderIds.has(o.id) ? "checked" : "";
+
                 tbody.innerHTML += `
                     <tr>
+                        <td data-label="সিলেক্ট" style="text-align:center;">
+                            <input type="checkbox" class="order-chk order-row-chk" data-order-id="${o.id}" ${isSelected} onchange="toggleSingleOrderSelect(${o.id}, this.checked)">
+                        </td>
                         <td data-label="ID">#${o.id}</td>
                         <td data-label="কাস্টমার ও ফোন">${o.customer_name}<br><small>${o.customer_phone}</small></td>
                         <td data-label="মাছ ও পরিমাণ">${o.fish_name} (${o.quantity} কেজি)</td>
                         <td data-label="মোট দাম">₹${o.total_price}</td>
                         <td data-label="মাধ্যম">${badge}</td>
                         <td data-label="সময়">${o.created_at}</td>
+                        <td data-label="অ্যাকশন" style="text-align:center;">
+                            <button type="button" class="row-delete-btn" onclick="deleteSingleOrder(${o.id})">🗑️ Delete</button>
+                        </td>
                     </tr>`;
             });
+
+            syncOrderSelectionUI();
         } catch (err) {
-            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:12px; color:#f87171;">❌ অর্ডার লোড এরর: ${err.message}</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:12px; color:#f87171;">❌ অর্ডার লোড এরর: ${err.message}</td></tr>`;
         }
     }
 
