@@ -1,21 +1,22 @@
+import base64
+import hashlib
+import hmac
+import json
 import os
 import random
 import smtplib
 import sqlite3
 import ssl
 import time
-import json
-import urllib.request
-import urllib.error
 from datetime import datetime
 from email.message import EmailMessage
 from typing import List, Optional
 
 import psycopg2
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 app = FastAPI(title="Smart & Keypad Fish Shop API")
 
@@ -32,13 +33,18 @@ SQLITE_DB_NAME = os.path.join(BASE_DIR, "fish_shop_v3.db")
 DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 USE_POSTGRES = bool(DATABASE_URL)
 
-OWNER_SECURITY_EMAIL = "anandajana8487@gmail.com"
+OWNER_SECURITY_EMAIL = os.getenv("OWNER_SECURITY_EMAIL", "anandajana8487@gmail.com").strip()
 BREVO_API_KEY = os.getenv("BREVO_API_KEY", "").strip()
 SMTP_HOST = os.getenv("SMTP_HOST", "smtp.gmail.com").strip()
 SMTP_EMAIL = os.getenv("SMTP_EMAIL", OWNER_SECURITY_EMAIL).strip()
 SMTP_APP_PASSWORD = os.getenv("SMTP_APP_PASSWORD", "").replace(" ", "").strip()
 
+# Render-এ SECRET_KEY সেট করলে সেটি নেবে; না থাকলে প্রক্রিয়াগত র‍্যান্ডম কী তৈরি করবে
+AUTH_SECRET_KEY = os.getenv("AUTH_SECRET_KEY", "").strip() or os.urandom(32).hex()
+TOKEN_TTL_SECONDS = 60 * 60 * 12  # ১২ ঘণ্টা
+
 DEFAULT_IMAGE = "https://commons.wikimedia.org/wiki/Special:FilePath/Labeo_rohita.JPG?width=250"
+MAX_IMAGE_CHARS = 1_500_000  # প্রায় ~1.1 MB Base64 সীমা
 
 SAMPLE_FISHES = [
     ("রুই (Rui)", 280.0, 20.0, "https://commons.wikimedia.org/wiki/Special:FilePath/Labeo_rohita.JPG?width=250", 1),
@@ -50,6 +56,103 @@ SAMPLE_FISHES = [
 ]
 
 OTP_STORE = {}
+RATE_LIMIT_STORE = {}
+FAILED_AUTH_STORE = {}
+
+
+def hash_password(plain_password: str) -> str:
+    salt = os.urandom(16).hex()
+    dk = hashlib.pbkdf2_hmac("sha256", plain_password.encode("utf-8"), salt.encode("utf-8"), 120_000)
+    return f"pbkdf2_sha256${salt}${dk.hex()}"
+
+
+def verify_password(plain_password: str, stored_password: str) -> bool:
+    if not stored_password:
+        return False
+    if stored_password.startswith("pbkdf2_sha256$"):
+        parts = stored_password.split("$", 2)
+        if len(parts) != 3:
+            return False
+        _, salt, expected_hex = parts
+        dk = hashlib.pbkdf2_hmac("sha256", plain_password.encode("utf-8"), salt.encode("utf-8"), 120_000)
+        return hmac.compare_digest(dk.hex(), expected_hex)
+    # পুরোনো plain-text পাসওয়ার্ডের জন্য ব্যাকওয়ার্ড কম্প্যাটিবিলিটি
+    return hmac.compare_digest(plain_password, stored_password)
+
+
+def create_owner_token(username: str) -> str:
+    payload = {
+        "u": username,
+        "role": "owner",
+        "exp": int(time.time()) + TOKEN_TTL_SECONDS,
+    }
+    raw_json = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+    payload_b64 = base64.urlsafe_b64encode(raw_json).decode("utf-8").rstrip("=")
+    sig = hmac.new(AUTH_SECRET_KEY.encode("utf-8"), payload_b64.encode("utf-8"), hashlib.sha256).hexdigest()
+    return f"{payload_b64}.{sig}"
+
+
+def verify_owner_token(token: str) -> dict:
+    if not token or "." not in token:
+        raise HTTPException(status_code=401, detail="অথেনটিকেশন টোকেন অনুপস্থিত বা অবৈধ।")
+    payload_b64, sig = token.split(".", 1)
+    expected_sig = hmac.new(AUTH_SECRET_KEY.encode("utf-8"), payload_b64.encode("utf-8"), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(sig, expected_sig):
+        raise HTTPException(status_code=401, detail="অবৈধ অথেনটিকেশন টোকেন।")
+
+    padded = payload_b64 + "=" * (-len(payload_b64) % 4)
+    try:
+        payload = json.loads(base64.urlsafe_b64decode(padded.encode("utf-8")).decode("utf-8"))
+    except Exception:
+        raise HTTPException(status_code=401, detail="টোকেন ডিকোড করা যায়নি।")
+
+    if payload.get("role") != "owner" or int(payload.get("exp", 0)) < int(time.time()):
+        raise HTTPException(status_code=401, detail="সেশনের মেয়াদ শেষ হয়ে গেছে। আবার লগইন করুন।")
+
+    return payload
+
+
+def require_owner_auth(authorization: Optional[str] = Header(default=None)) -> dict:
+    if not authorization or not authorization.lower().startswith("bearer "):
+        raise HTTPException(status_code=401, detail="Owner লগইন প্রয়োজন।")
+    token = authorization.split(" ", 1)[1].strip()
+    return verify_owner_token(token)
+
+
+def enforce_rate_limit(bucket_key: str, max_requests: int, window_seconds: int, message: str):
+    now = time.time()
+    timestamps = RATE_LIMIT_STORE.get(bucket_key, [])
+    timestamps = [t for t in timestamps if now - t < window_seconds]
+    if len(timestamps) >= max_requests:
+        raise HTTPException(status_code=429, detail=message)
+    timestamps.append(now)
+    RATE_LIMIT_STORE[bucket_key] = timestamps
+
+
+def check_lockout(key: str):
+    record = FAILED_AUTH_STORE.get(key)
+    if not record:
+        return
+    if record.get("locked_until", 0) > time.time():
+        rem = int(record["locked_until"] - time.time())
+        raise HTTPException(status_code=429, detail=f"অনেকবার ভুল চেষ্টা করা হয়েছে। {rem} সেকেন্ড পর আবার চেষ্টা করুন।")
+
+
+def record_failed_attempt(key: str):
+    now = time.time()
+    rec = FAILED_AUTH_STORE.get(key, {"count": 0, "locked_until": 0})
+    if now - rec.get("last_at", 0) > 900:
+        rec["count"] = 0
+    rec["count"] += 1
+    rec["last_at"] = now
+    if rec["count"] >= 5:
+        rec["locked_until"] = now + 300  # ৫ মিনিট লক
+        rec["count"] = 0
+    FAILED_AUTH_STORE[key] = rec
+
+
+def clear_failed_attempts(key: str):
+    FAILED_AUTH_STORE.pop(key, None)
 
 
 def get_db_connection():
@@ -67,8 +170,25 @@ def fetch_all_dicts(cursor):
     return [dict(row) for row in cursor.fetchall()]
 
 
+def sanitize_image_url(raw_url: Optional[str]) -> str:
+    cleaned = (raw_url or "").strip()
+    if not cleaned:
+        return DEFAULT_IMAGE
+    if len(cleaned) > MAX_IMAGE_CHARS:
+        raise HTTPException(status_code=400, detail="ছবির সাইজ খুব বড়। ছোট সাইজের ছবি দিন।")
+    if cleaned.startswith("data:image/"):
+        allowed_prefixes = ("data:image/jpeg;base64,", "data:image/jpg;base64,", "data:image/png;base64,", "data:image/webp;base64,")
+        if not cleaned.startswith(allowed_prefixes):
+            raise HTTPException(status_code=400, detail="শুধুমাত্র JPG, PNG বা WEBP ছবি অনুমোদিত।")
+        return cleaned
+    if cleaned.startswith(("https://", "http://")):
+        return cleaned
+    raise HTTPException(status_code=400, detail="সঠিক ছবির লিংক বা ফাইল দিন।")
+
+
 def ensure_tables_and_seed(conn):
     cursor = conn.cursor()
+    default_pw_hash = hash_password("1234")
     if USE_POSTGRES:
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS fishes (
@@ -110,7 +230,7 @@ def ensure_tables_and_seed(conn):
         if cursor.fetchone()[0] == 0:
             cursor.execute(
                 "INSERT INTO owner_settings (id, username, password, owner_email) VALUES (1, %s, %s, %s)",
-                ("owner", "1234", OWNER_SECURITY_EMAIL),
+                ("owner", default_pw_hash, OWNER_SECURITY_EMAIL),
             )
     else:
         cursor.execute("""
@@ -153,7 +273,7 @@ def ensure_tables_and_seed(conn):
         if cursor.fetchone()[0] == 0:
             cursor.execute(
                 "INSERT INTO owner_settings (id, username, password, owner_email) VALUES (1, ?, ?, ?)",
-                ("owner", "1234", OWNER_SECURITY_EMAIL),
+                ("owner", default_pw_hash, OWNER_SECURITY_EMAIL),
             )
     conn.commit()
 
@@ -167,35 +287,35 @@ except Exception as e:
 
 
 class OrderRequest(BaseModel):
-    customer_name: str = "Keypad Customer"
-    customer_phone: str
-    fish_name: str
-    quantity: float
-    source: str = "Smartphone App"
+    customer_name: str = Field(default="Customer", min_length=1, max_length=100)
+    customer_phone: str = Field(min_length=10, max_length=15)
+    fish_name: str = Field(min_length=1, max_length=120)
+    quantity: float = Field(gt=0, le=500)
+    source: str = Field(default="Smartphone App", max_length=50)
 
 
 class FishUpdate(BaseModel):
-    name: str
-    price: float
-    quantity: float
+    name: str = Field(min_length=1, max_length=120)
+    price: float = Field(gt=0, le=100000)
+    quantity: float = Field(ge=0, le=10000)
     image_url: Optional[str] = ""
 
 
 class FishEditById(BaseModel):
-    name: str
-    price: float
-    quantity: float
-    image_url: Optional[str] = ""
+    name: str = Field(min_length=1, max_length=120)
+    price: float = Field(gt=0, le=100000)
+    quantity: float = Field(ge=0, le=10000)
+    image_url: Optional[str] = None
 
 
 class ToggleAvailability(BaseModel):
-    fish_id: int
+    fish_id: int = Field(gt=0)
     is_available: bool
 
 
 class OwnerLoginRequest(BaseModel):
-    username: str
-    password: str
+    username: str = Field(min_length=1, max_length=80)
+    password: str = Field(min_length=1, max_length=200)
 
 
 class SendOtpRequest(BaseModel):
@@ -204,18 +324,18 @@ class SendOtpRequest(BaseModel):
 
 class VerifyOtpLoginRequest(BaseModel):
     email: Optional[str] = OWNER_SECURITY_EMAIL
-    otp_code: str
+    otp_code: str = Field(min_length=6, max_length=6)
 
 
 class VerifyAndUpdateCredentialsRequest(BaseModel):
     email: Optional[str] = OWNER_SECURITY_EMAIL
-    otp_code: str
-    new_username: str
-    new_password: str
+    otp_code: str = Field(min_length=6, max_length=6)
+    new_username: str = Field(min_length=2, max_length=80)
+    new_password: str = Field(min_length=4, max_length=200)
 
 
 class BulkDeleteOrdersRequest(BaseModel):
-    order_ids: List[int]
+    order_ids: List[int] = Field(min_length=1, max_length=200)
 
 
 def send_otp_email(recipient_email: str, otp_code: str) -> bool:
@@ -229,7 +349,6 @@ def send_otp_email(recipient_email: str, otp_code: str) -> bool:
         f"এই কোডটি ৫ মিনিট পর্যন্ত কার্যকর থাকবে। আপনি এই অনুরোধ না করে থাকলে ইমেইলটি উপেক্ষা করুন।"
     )
 
-    # ১. Brevo HTTPS API (Port 443 - Render-এ ১০০% কাজ করে)
     if brevo_key:
         payload = {
             "sender": {"name": "Ananda Fish Shop", "email": sender_email},
@@ -255,7 +374,6 @@ def send_otp_email(recipient_email: str, otp_code: str) -> bool:
             err_body = e.read().decode("utf-8", errors="ignore")
             raise RuntimeError(f"Brevo API Error ({e.code}): {err_body}")
 
-    # ২. ব্যাকআপ SMTP (লোকাল পিসি বা Paid Render-এর জন্য)
     clean_pass = os.getenv("SMTP_APP_PASSWORD", SMTP_APP_PASSWORD).replace(" ", "").strip()
     if not sender_email or not clean_pass:
         print(f"\n[DEV MODE OTP] Email: {recipient_email} | 6-Digit OTP Code: {otp_code}\n")
@@ -314,29 +432,45 @@ def health_check():
 
 @app.post("/owner/login")
 def owner_login(data: OwnerLoginRequest):
+    lock_key = f"login:{data.username.strip().lower()}"
+    check_lockout(lock_key)
+    enforce_rate_limit("login_rl", max_requests=15, window_seconds=60, message="অনেকবার লগইন চেষ্টা করা হয়েছে। ১ মিনিট পর চেষ্টা করুন।")
+
     conn = get_db_connection()
     try:
         ensure_tables_and_seed(conn)
         cursor = conn.cursor()
+        p = "%s" if USE_POSTGRES else "?"
         cursor.execute("SELECT username, password FROM owner_settings WHERE id = 1")
         row = cursor.fetchone()
         if not row:
             raise HTTPException(status_code=500, detail="Owner settings পাওয়া যায়নি।")
 
         db_user, db_pass = row[0], row[1]
-        if data.username.strip() == db_user and data.password.strip() == db_pass:
+        if data.username.strip() == db_user and verify_password(data.password.strip(), db_pass):
+            # পুরোনো plain-text পাসওয়ার্ড থাকলে স্বয়ংক্রিয়ভাবে হ্যাশে আপগ্রেড করে নেওয়া
+            if not db_pass.startswith("pbkdf2_sha256$"):
+                new_hash = hash_password(data.password.strip())
+                cursor.execute(f"UPDATE owner_settings SET password = {p} WHERE id = 1", (new_hash,))
+                conn.commit()
+
+            clear_failed_attempts(lock_key)
+            token = create_owner_token(db_user)
             return {
                 "status": "success",
                 "username": db_user,
                 "owner_email": OWNER_SECURITY_EMAIL,
+                "token": token,
             }
+
+        record_failed_attempt(lock_key)
         raise HTTPException(status_code=401, detail="ভুল Username বা Password! আবার চেষ্টা করুন।")
     finally:
         conn.close()
 
 
 @app.get("/owner/settings")
-def get_owner_settings():
+def get_owner_settings(_auth: dict = Depends(require_owner_auth)):
     conn = get_db_connection()
     try:
         ensure_tables_and_seed(conn)
@@ -353,11 +487,18 @@ def get_owner_settings():
 
 @app.post("/owner/send-otp")
 def send_owner_otp(data: SendOtpRequest):
+    enforce_rate_limit(
+        "send_otp_rl",
+        max_requests=5,
+        window_seconds=300,
+        message="৫ মিনিটে সর্বোচ্চ ৫টি OTP পাঠানো যায়। কিছুক্ষণ পর আবার চেষ্টা করুন।",
+    )
     target_email = OWNER_SECURITY_EMAIL
     otp_code = f"{random.randint(100000, 999999)}"
     OTP_STORE[target_email.lower()] = {
         "code": otp_code,
         "expires_at": time.time() + 300,
+        "attempts": 0,
     }
 
     try:
@@ -371,11 +512,11 @@ def send_owner_otp(data: SendOtpRequest):
     if sent_via_email:
         return {
             "status": "sent",
-            "message": f"✅ {target_email} ঠিকানায় ৬ সংখ্যার কোড পাঠানো হয়েছে! আপনার Gmail ইনবক্স বা স্প্যাম ফোল্ডার দেখুন।",
+            "message": "✅ আপনার নির্ধারিত ইমেইলে ৬ সংখ্যার কোড পাঠানো হয়েছে! Gmail ইনবক্স বা স্প্যাম ফোল্ডার দেখুন।",
         }
     return {
         "status": "dev_sent",
-        "message": f"✅ {target_email}-এর জন্য OTP তৈরি হয়েছে! Render-এ BREVO_API_KEY সেট করলে সরাসরি Gmail-এ যাবে।",
+        "message": "✅ OTP তৈরি হয়েছে! Render-এ BREVO_API_KEY সেট করলে সরাসরি Gmail-এ যাবে।",
     }
 
 
@@ -383,9 +524,8 @@ def send_owner_otp(data: SendOtpRequest):
 def verify_otp_login(data: VerifyOtpLoginRequest):
     target_email = OWNER_SECURITY_EMAIL
     code = data.otp_code.strip()
-
-    if not code:
-        raise HTTPException(status_code=400, detail="৬ সংখ্যার কোড দিন।")
+    lock_key = f"otp_login:{target_email.lower()}"
+    check_lockout(lock_key)
 
     record = OTP_STORE.get(target_email.lower())
     if not record:
@@ -395,18 +535,37 @@ def verify_otp_login(data: VerifyOtpLoginRequest):
         OTP_STORE.pop(target_email.lower(), None)
         raise HTTPException(status_code=400, detail="কোডের মেয়াদ শেষ হয়ে গেছে। আবার নতুন কোড পাঠান।")
 
-    if record["code"] != code:
+    if not hmac.compare_digest(record["code"], code):
+        record["attempts"] = record.get("attempts", 0) + 1
+        record_failed_attempt(lock_key)
+        if record["attempts"] >= 5:
+            OTP_STORE.pop(target_email.lower(), None)
         raise HTTPException(status_code=400, detail="❌ ভুল ৬ সংখ্যার কোড! Gmail দেখে সঠিক কোড দিন।")
 
     OTP_STORE.pop(target_email.lower(), None)
+    clear_failed_attempts(lock_key)
+
+    conn = get_db_connection()
+    try:
+        ensure_tables_and_seed(conn)
+        cursor = conn.cursor()
+        cursor.execute("SELECT username FROM owner_settings WHERE id = 1")
+        row = cursor.fetchone()
+        owner_username = row[0] if row else "owner"
+    finally:
+        conn.close()
+
+    token = create_owner_token(owner_username)
     return {
         "status": "success",
+        "username": owner_username,
+        "token": token,
         "message": "✅ ভেরিফিকেশন ও লগইন সফল হয়েছে!",
     }
 
 
 @app.post("/owner/verify-update-credentials")
-def verify_and_update_credentials(data: VerifyAndUpdateCredentialsRequest):
+def verify_and_update_credentials(data: VerifyAndUpdateCredentialsRequest, _auth: dict = Depends(require_owner_auth)):
     target_email = OWNER_SECURITY_EMAIL
     code = data.otp_code.strip()
     new_user = data.new_username.strip()
@@ -423,8 +582,13 @@ def verify_and_update_credentials(data: VerifyAndUpdateCredentialsRequest):
         OTP_STORE.pop(target_email.lower(), None)
         raise HTTPException(status_code=400, detail="কোডের মেয়াদ শেষ হয়ে গেছে। আবার নতুন কোড পাঠান।")
 
-    if record["code"] != code:
+    if not hmac.compare_digest(record["code"], code):
+        record["attempts"] = record.get("attempts", 0) + 1
+        if record["attempts"] >= 5:
+            OTP_STORE.pop(target_email.lower(), None)
         raise HTTPException(status_code=400, detail="❌ ভুল ৬ সংখ্যার কোড! Gmail দেখে সঠিক কোড দিন।")
+
+    hashed_pass = hash_password(new_pass)
 
     conn = get_db_connection()
     try:
@@ -433,13 +597,13 @@ def verify_and_update_credentials(data: VerifyAndUpdateCredentialsRequest):
         p = "%s" if USE_POSTGRES else "?"
         cursor.execute(
             f"UPDATE owner_settings SET username = {p}, password = {p}, owner_email = {p} WHERE id = 1",
-            (new_user, new_pass, target_email),
+            (new_user, hashed_pass, target_email),
         )
         conn.commit()
         OTP_STORE.pop(target_email.lower(), None)
         return {
             "status": "updated",
-            "message": "✅ ভেরিফিকেশন সফল হয়েছে এবং নতুন Username ও Password সেভ হয়েছে!",
+            "message": "✅ ভেরিফিকেশন সফল হয়েছে এবং নতুন Username ও Password নিরাপদে সেভ হয়েছে!",
         }
     finally:
         conn.close()
@@ -451,7 +615,7 @@ def get_fishes():
     try:
         ensure_tables_and_seed(conn)
         cursor = conn.cursor()
-        cursor.execute("SELECT * FROM fishes WHERE is_available = 1 AND quantity > 0 ORDER BY id ASC")
+        cursor.execute("SELECT id, name, price, quantity, image_url, is_available FROM fishes WHERE is_available = 1 AND quantity > 0 ORDER BY id ASC")
         rows = fetch_all_dicts(cursor)
         return {"fishes": rows}
     finally:
@@ -459,12 +623,12 @@ def get_fishes():
 
 
 @app.get("/admin/fishes")
-def get_all_admin_fishes():
+def get_all_admin_fishes(_auth: dict = Depends(require_owner_auth)):
     conn = get_db_connection()
     try:
         ensure_tables_and_seed(conn)
         cursor = conn.cursor()
-        cursor.execute("SELECT * FROM fishes ORDER BY id ASC")
+        cursor.execute("SELECT id, name, price, quantity, image_url, is_available FROM fishes ORDER BY id ASC")
         rows = fetch_all_dicts(cursor)
         return {"fishes": rows}
     finally:
@@ -472,7 +636,7 @@ def get_all_admin_fishes():
 
 
 @app.post("/admin/toggle-fish")
-def toggle_fish(data: ToggleAvailability):
+def toggle_fish(data: ToggleAvailability, _auth: dict = Depends(require_owner_auth)):
     conn = get_db_connection()
     try:
         ensure_tables_and_seed(conn)
@@ -480,7 +644,9 @@ def toggle_fish(data: ToggleAvailability):
         p = "%s" if USE_POSTGRES else "?"
         cursor.execute(f"SELECT quantity FROM fishes WHERE id = {p}", (data.fish_id,))
         row = cursor.fetchone()
-        current_qty = row[0] if row else 0
+        if not row:
+            raise HTTPException(status_code=404, detail="মাছটি পাওয়া যায়নি।")
+        current_qty = row[0] or 0
 
         if data.is_available and current_qty <= 0:
             raise HTTPException(
@@ -500,7 +666,11 @@ def toggle_fish(data: ToggleAvailability):
 
 
 @app.put("/admin/edit-fish/{fish_id}")
-def edit_fish_by_id(fish_id: int, fish: FishEditById):
+def edit_fish_by_id(fish_id: int, fish: FishEditById, _auth: dict = Depends(require_owner_auth)):
+    clean_name = fish.name.strip()
+    if not clean_name:
+        raise HTTPException(status_code=400, detail="মাছের নাম দিন।")
+
     conn = get_db_connection()
     try:
         ensure_tables_and_seed(conn)
@@ -508,21 +678,24 @@ def edit_fish_by_id(fish_id: int, fish: FishEditById):
         p = "%s" if USE_POSTGRES else "?"
         auto_available = 0 if fish.quantity <= 0 else 1
 
-        if fish.image_url:
+        if fish.image_url is not None and fish.image_url.strip():
+            safe_img = sanitize_image_url(fish.image_url)
             cursor.execute(
                 f"UPDATE fishes SET name = {p}, price = {p}, quantity = {p}, image_url = {p}, is_available = {p} WHERE id = {p}",
-                (fish.name, fish.price, fish.quantity, fish.image_url, auto_available, fish_id),
+                (clean_name, fish.price, fish.quantity, safe_img, auto_available, fish_id),
             )
         else:
             cursor.execute(
                 f"UPDATE fishes SET name = {p}, price = {p}, quantity = {p}, is_available = {p} WHERE id = {p}",
-                (fish.name, fish.price, fish.quantity, auto_available, fish_id),
+                (clean_name, fish.price, fish.quantity, auto_available, fish_id),
             )
+        if cursor.rowcount == 0:
+            raise HTTPException(status_code=404, detail="মাছটি পাওয়া যায়নি।")
         conn.commit()
         msg = (
-            f"{fish.name} আপডেট হয়েছে (স্টক 0 থাকায় অটোমেটিক Unavailable হয়েছে)।"
+            f"{clean_name} আপডেট হয়েছে (স্টক 0 থাকায় অটোমেটিক Unavailable হয়েছে)।"
             if auto_available == 0
-            else f"{fish.name}-এর তথ্য সফলভাবে আপডেট হয়েছে!"
+            else f"{clean_name}-এর তথ্য সফলভাবে আপডেট হয়েছে!"
         )
         return {"status": "updated", "message": msg}
     finally:
@@ -530,7 +703,7 @@ def edit_fish_by_id(fish_id: int, fish: FishEditById):
 
 
 @app.post("/admin/update-fish")
-def update_fish(fish: FishUpdate):
+def update_fish(fish: FishUpdate, _auth: dict = Depends(require_owner_auth)):
     conn = get_db_connection()
     try:
         ensure_tables_and_seed(conn)
@@ -540,7 +713,7 @@ def update_fish(fish: FishUpdate):
         if not clean_name:
             raise HTTPException(status_code=400, detail="মাছের নাম দিন।")
 
-        img = fish.image_url.strip() if fish.image_url else DEFAULT_IMAGE
+        safe_img = sanitize_image_url(fish.image_url)
         avail_val = 0 if fish.quantity <= 0 else 1
 
         cursor.execute(
@@ -553,7 +726,7 @@ def update_fish(fish: FishUpdate):
                 image_url = EXCLUDED.image_url,
                 is_available = EXCLUDED.is_available
             """,
-            (clean_name, fish.price, fish.quantity, img, avail_val),
+            (clean_name, fish.price, fish.quantity, safe_img, avail_val),
         )
 
         conn.commit()
@@ -569,40 +742,63 @@ def update_fish(fish: FishUpdate):
 
 @app.post("/order")
 def place_order(order: OrderRequest):
+    enforce_rate_limit("order_rl", max_requests=30, window_seconds=60, message="অনেকগুলো অর্ডার রিকোয়েস্ট পাঠানো হয়েছে। কিছুক্ষণ পর চেষ্টা করুন।")
+
+    clean_name = order.customer_name.strip()
+    clean_phone = "".join(ch for ch in order.customer_phone if ch.isdigit())
+
+    if not clean_name:
+        raise HTTPException(status_code=400, detail="দয়া করে আপনার নাম দিন।")
+    if len(clean_phone) != 10:
+        raise HTTPException(status_code=400, detail="মোবাইল নম্বর অবশ্যই ঠিক ১০ সংখ্যার হতে হবে।")
+    if order.quantity <= 0:
+        raise HTTPException(status_code=400, detail="সঠিক পরিমাণ (কেজি) দিন।")
+
+    safe_source = "Keypad Call" if "call" in (order.source or "").lower() else "Smartphone App"
+
     conn = get_db_connection()
     try:
         ensure_tables_and_seed(conn)
         cursor = conn.cursor()
         p = "%s" if USE_POSTGRES else "?"
-        like_pattern = f"%{order.fish_name}%"
+        like_pattern = f"%{order.fish_name.strip()}%"
 
         cursor.execute(
-            f"SELECT name, price, quantity, is_available FROM fishes WHERE name LIKE {p}",
+            f"SELECT id, name, price, quantity, is_available FROM fishes WHERE name LIKE {p}",
             (like_pattern,),
         )
         fish = cursor.fetchone()
 
-        if not fish or fish[3] == 0 or fish[2] <= 0:
+        if not fish or fish[4] == 0 or (fish[3] or 0) <= 0:
             raise HTTPException(
                 status_code=404,
                 detail=f"{order.fish_name} মাছটি আজ দোকানে উপলব্ধ (Available) নেই।",
             )
 
-        matched_name, price_per_kg, available_qty, _ = fish
+        fish_id, matched_name, price_per_kg, available_qty, _ = fish
         if available_qty < order.quantity:
             raise HTTPException(
                 status_code=400,
                 detail=f"দুঃখিত, স্টকে মাত্র {available_qty} কেজি মাছ আছে।",
             )
 
-        total_price = price_per_kg * order.quantity
-        new_qty = available_qty - order.quantity
+        total_price = round(float(price_per_kg) * float(order.quantity), 2)
+        new_qty = round(float(available_qty) - float(order.quantity), 2)
         new_available = 0 if new_qty <= 0 else 1
 
+        # Condition-guarded stock update যাতে race condition-এ স্টক নেগেটিভ না হয়
         cursor.execute(
-            f"UPDATE fishes SET quantity = {p}, is_available = {p} WHERE name = {p}",
-            (new_qty, new_available, matched_name),
+            f"""
+            UPDATE fishes
+            SET quantity = {p}, is_available = {p}
+            WHERE id = {p} AND quantity >= {p} AND is_available = 1
+            """,
+            (new_qty, new_available, fish_id, order.quantity),
         )
+        if cursor.rowcount == 0:
+            conn.rollback()
+            raise HTTPException(status_code=409, detail="স্টক পরিবর্তন হয়েছে। আবার চেষ্টা করুন।")
+
         now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         cursor.execute(
             f"""
@@ -610,12 +806,12 @@ def place_order(order: OrderRequest):
             VALUES ({p}, {p}, {p}, {p}, {p}, {p}, {p})
             """,
             (
-                order.customer_name,
-                order.customer_phone,
+                clean_name,
+                clean_phone,
                 matched_name,
                 order.quantity,
                 total_price,
-                order.source,
+                safe_source,
                 now,
             ),
         )
@@ -626,12 +822,17 @@ def place_order(order: OrderRequest):
             "message": f"{order.quantity} কেজি {matched_name} অর্ডার সফল হয়েছে। মোট দাম ₹{total_price} টাকা।",
             "total_price": total_price,
         }
+    except HTTPException:
+        raise
+    except Exception as e:
+        conn.rollback()
+        raise HTTPException(status_code=500, detail=f"অর্ডার প্রসেস করা যায়নি: {str(e)}")
     finally:
         conn.close()
 
 
 @app.get("/admin/orders")
-def get_orders():
+def get_orders(_auth: dict = Depends(require_owner_auth)):
     conn = get_db_connection()
     try:
         ensure_tables_and_seed(conn)
@@ -644,7 +845,7 @@ def get_orders():
 
 
 @app.delete("/admin/orders/{order_id}")
-def delete_single_order(order_id: int):
+def delete_single_order(order_id: int, _auth: dict = Depends(require_owner_auth)):
     conn = get_db_connection()
     try:
         ensure_tables_and_seed(conn)
@@ -667,7 +868,7 @@ def delete_single_order(order_id: int):
 
 
 @app.post("/admin/orders/bulk-delete")
-def bulk_delete_orders(payload: BulkDeleteOrdersRequest):
+def bulk_delete_orders(payload: BulkDeleteOrdersRequest, _auth: dict = Depends(require_owner_auth)):
     clean_ids = [int(oid) for oid in (payload.order_ids or []) if int(oid) > 0]
     if not clean_ids:
         raise HTTPException(status_code=400, detail="ডিলিট করার জন্য অন্তত একটি অর্ডার সিলেক্ট করুন।")
