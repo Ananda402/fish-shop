@@ -2792,6 +2792,8 @@
     initDev3Motion();
 
     (function initHistoryNavigation() {
+        syncLockStatusFromServer();
+
         const isLoggedIn = isOwnerAuthenticated();
         const savedView = sessionStorage.getItem(VIEW_KEY) || "customer";
         const savedSubview = sessionStorage.getItem(OWNER_SUBVIEW_KEY) || "dashboard";
