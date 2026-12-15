@@ -1,546 +1,62 @@
-import base64
-import hashlib
-import hmac
-import json
 import os
-import random
-import smtplib
-import sqlite3
-import ssl
+import re
 import time
-import urllib.error
-import urllib.request
-from datetime import datetime
+import random
+import hashlib
+import secrets
+import sqlite3
+import smtplib
+import urllib.parse
 from email.message import EmailMessage
-from typing import List, Optional
-
-import psycopg2
-from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from datetime import datetime
+from typing import Optional, List
+from collections import defaultdict
+from fastapi import FastAPI, HTTPException, Request, Depends
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 
-app = FastAPI(title="Smart & Keypad Fish Shop API")
+app = FastAPI(title="Ananda Fish Shop API")
+
+ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv("ALLOWED_ORIGINS", "*").split(",")
+    if origin.strip()
+]
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=ALLOWED_ORIGINS if ALLOWED_ORIGINS else ["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-SQLITE_DB_NAME = os.path.join(BASE_DIR, "fish_shop_v3.db")
+DB_NAME = os.path.join(BASE_DIR, "fish_shop.db")
 DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 USE_POSTGRES = bool(DATABASE_URL)
 
-OWNER_SECURITY_EMAIL = os.getenv("OWNER_SECURITY_EMAIL", "anandajana8487@gmail.com").strip()
-BREVO_API_KEY = os.getenv("BREVO_API_KEY", "").strip()
-SMTP_HOST = os.getenv("SMTP_HOST", "smtp.gmail.com").strip()
-SMTP_EMAIL = os.getenv("SMTP_EMAIL", OWNER_SECURITY_EMAIL).strip()
-SMTP_APP_PASSWORD = os.getenv("SMTP_APP_PASSWORD", "").replace(" ", "").strip()
-
-AUTH_SECRET_KEY = os.getenv("AUTH_SECRET_KEY", "").strip() or os.urandom(32).hex()
-TOKEN_TTL_SECONDS = 60 * 60 * 12  # ১২ ঘণ্টা
-
-# সিকিউরিটি সীমা (শুধুমাত্র সংশ্লিষ্ট ডিভাইসের জন্য, রিফ্রেশের পরও DB-তে সংরক্ষিত)
-MAX_PASSWORD_WRONG_ATTEMPTS = 3        # ৩ বার ভুল করলেই ওই ডিভাইস লক হবে
-PASSWORD_LOCKOUT_SECONDS = 600          # ১০ মিনিট লক
-MAX_OTP_WRONG_ATTEMPTS = 2            # ২ বার ভুল OTP দিলেই ওই ডিভাইস লক হবে
-OTP_SEND_BLOCK_SECONDS = 900            # ১৫ মিনিট বন্ধ
-OTP_TTL_SECONDS = 300                   # ৫ মিনিট
-
-DEFAULT_IMAGE = "https://commons.wikimedia.org/wiki/Special:FilePath/Labeo_rohita.JPG?width=250"
-MAX_IMAGE_CHARS = 1_500_000
-
-SAMPLE_FISHES = [
-    ("রুই (Rui)", 280.0, 20.0, "https://commons.wikimedia.org/wiki/Special:FilePath/Labeo_rohita.JPG?width=250", 1),
-    ("কাতলা (Katla)", 340.0, 15.0, "https://commons.wikimedia.org/wiki/Special:FilePath/Catla_catla.JPG?width=250", 1),
-    ("ইলিশ (Hilsa)", 1200.0, 10.0, "https://commons.wikimedia.org/wiki/Special:FilePath/Hilsa_(Tenualosa_ilisha).jpg?width=250", 1),
-    ("চিংড়ি (Prawn)", 650.0, 12.0, "https://commons.wikimedia.org/wiki/Special:FilePath/Penaeus_vannamei_01.jpg?width=250", 1),
-    ("পাবদা (Pabda)", 450.0, 8.0, "https://commons.wikimedia.org/wiki/Special:FilePath/Ompok_pabda_20020400.jpg?width=250", 1),
-    ("ভেটকি (Bhetki)", 550.0, 14.0, "https://commons.wikimedia.org/wiki/Special:FilePath/Lates_calcarifer,_2014-09-19a.jpg?width=250", 1),
-]
-
-RATE_LIMIT_STORE = {}
-
-
-def ph() -> str:
-    return "%s" if USE_POSTGRES else "?"
-
-
-def get_device_lock_id(request: Optional[Request], device_id: Optional[str] = None) -> str:
-    clean_dev = (device_id or "").strip()[:80]
-    if clean_dev:
-        return hashlib.sha256(f"device:{clean_dev}".encode("utf-8")).hexdigest()[:24]
-
-    ip = "unknown"
-    ua = "unknown"
-    if request is not None:
-        forwarded = request.headers.get("x-forwarded-for", "")
-        if forwarded:
-            ip = forwarded.split(",")[0].strip()
-        elif request.client and request.client.host:
-            ip = request.client.host
-        ua = request.headers.get("user-agent", "unknown")[:120]
-    return hashlib.sha256(f"fallback:{ip}|{ua}".encode("utf-8")).hexdigest()[:24]
-
-
-def hash_password(plain_password: str) -> str:
-    salt = os.urandom(16).hex()
-    dk = hashlib.pbkdf2_hmac("sha256", plain_password.encode("utf-8"), salt.encode("utf-8"), 120_000)
-    return f"pbkdf2_sha256${salt}${dk.hex()}"
-
-
-def verify_password(plain_password: str, stored_password: str) -> bool:
-    if not stored_password:
-        return False
-    if stored_password.startswith("pbkdf2_sha256$"):
-        parts = stored_password.split("$", 2)
-        if len(parts) != 3:
-            return False
-        _, salt, expected_hex = parts
-        dk = hashlib.pbkdf2_hmac("sha256", plain_password.encode("utf-8"), salt.encode("utf-8"), 120_000)
-        return hmac.compare_digest(dk.hex(), expected_hex)
-    return hmac.compare_digest(plain_password, stored_password)
-
-
-def create_owner_token(username: str) -> str:
-    payload = {
-        "u": username,
-        "role": "owner",
-        "exp": int(time.time()) + TOKEN_TTL_SECONDS,
-    }
-    raw_json = json.dumps(payload, separators=(",", ":")).encode("utf-8")
-    payload_b64 = base64.urlsafe_b64encode(raw_json).decode("utf-8").rstrip("=")
-    sig = hmac.new(AUTH_SECRET_KEY.encode("utf-8"), payload_b64.encode("utf-8"), hashlib.sha256).hexdigest()
-    return f"{payload_b64}.{sig}"
-
-
-def verify_owner_token(token: str) -> dict:
-    if not token or "." not in token:
-        raise HTTPException(status_code=401, detail="অথেনটিকেশন টোকেন অনুপস্থিত বা অবৈধ।")
-    payload_b64, sig = token.split(".", 1)
-    expected_sig = hmac.new(AUTH_SECRET_KEY.encode("utf-8"), payload_b64.encode("utf-8"), hashlib.sha256).hexdigest()
-    if not hmac.compare_digest(sig, expected_sig):
-        raise HTTPException(status_code=401, detail="অবৈধ অথেনটিকেশন টোকেন।")
-
-    padded = payload_b64 + "=" * (-len(payload_b64) % 4)
-    try:
-        payload = json.loads(base64.urlsafe_b64decode(padded.encode("utf-8")).decode("utf-8"))
-    except Exception:
-        raise HTTPException(status_code=401, detail="টোকেন ডিকোড করা যায়নি।")
-
-    if payload.get("role") != "owner" or int(payload.get("exp", 0)) < int(time.time()):
-        raise HTTPException(status_code=401, detail="সেশনের মেয়াদ শেষ হয়ে গেছে। আবার লগইন করুন।")
-
-    return payload
-
-
-def require_owner_auth(authorization: Optional[str] = Header(default=None)) -> dict:
-    if not authorization or not authorization.lower().startswith("bearer "):
-        raise HTTPException(status_code=401, detail="Owner লগইন প্রয়োজন।")
-    token = authorization.split(" ", 1)[1].strip()
-    return verify_owner_token(token)
-
-
-def enforce_rate_limit(bucket_key: str, max_requests: int, window_seconds: int, message: str):
-    now = time.time()
-    timestamps = RATE_LIMIT_STORE.get(bucket_key, [])
-    timestamps = [t for t in timestamps if now - t < window_seconds]
-    if len(timestamps) >= max_requests:
-        raise HTTPException(status_code=429, detail=message)
-    timestamps.append(now)
-    RATE_LIMIT_STORE[bucket_key] = timestamps
-
-
-def format_remaining_time(seconds: int) -> str:
-    seconds = max(1, int(seconds))
-    mins = seconds // 60
-    secs = seconds % 60
-    if mins > 0:
-        return f"{mins} মিনিট {secs} সেকেন্ড"
-    return f"{secs} সেকেন্ড"
-
-
-def get_db_connection():
-    if USE_POSTGRES:
-        return psycopg2.connect(DATABASE_URL, sslmode="require")
-    conn = sqlite3.connect(SQLITE_DB_NAME, check_same_thread=False)
-    conn.row_factory = sqlite3.Row
-    return conn
-
-
-def fetch_all_dicts(cursor):
-    if USE_POSTGRES:
-        columns = [desc[0] for desc in cursor.description]
-        return [dict(zip(columns, row)) for row in cursor.fetchall()]
-    return [dict(row) for row in cursor.fetchall()]
-
-
-def sanitize_image_url(raw_url: Optional[str]) -> str:
-    cleaned = (raw_url or "").strip()
-    if not cleaned:
-        return DEFAULT_IMAGE
-    if len(cleaned) > MAX_IMAGE_CHARS:
-        raise HTTPException(status_code=400, detail="ছবির সাইজ খুব বড়। ছোট সাইজের ছবি দিন।")
-    if cleaned.startswith("data:image/"):
-        allowed_prefixes = ("data:image/jpeg;base64,", "data:image/jpg;base64,", "data:image/png;base64,", "data:image/webp;base64,")
-        if not cleaned.startswith(allowed_prefixes):
-            raise HTTPException(status_code=400, detail="শুধুমাত্র JPG, PNG বা WEBP ছবি অনুমোদিত।")
-        return cleaned
-    if cleaned.startswith(("https://", "http://")):
-        return cleaned
-    raise HTTPException(status_code=400, detail="সঠিক ছবির লিংক বা ফাইল দিন।")
-
-
-def ensure_tables_and_seed(conn):
-    cursor = conn.cursor()
-    default_pw_hash = hash_password("1234")
-    if USE_POSTGRES:
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS fishes (
-                id SERIAL PRIMARY KEY,
-                name TEXT UNIQUE,
-                price REAL,
-                quantity REAL,
-                image_url TEXT,
-                is_available INTEGER DEFAULT 1
-            )
-        """)
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS orders (
-                id SERIAL PRIMARY KEY,
-                customer_name TEXT,
-                customer_phone TEXT,
-                fish_name TEXT,
-                quantity REAL,
-                total_price REAL,
-                source TEXT,
-                created_at TEXT
-            )
-        """)
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS owner_settings (
-                id INTEGER PRIMARY KEY,
-                username TEXT,
-                password TEXT,
-                owner_email TEXT
-            )
-        """)
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS security_locks (
-                device_key TEXT PRIMARY KEY,
-                pw_fail_count INTEGER DEFAULT 0,
-                pw_locked_until DOUBLE PRECISION DEFAULT 0,
-                otp_blocked_until DOUBLE PRECISION DEFAULT 0
-            )
-        """)
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS security_otps (
-                otp_key TEXT PRIMARY KEY,
-                code TEXT,
-                expires_at DOUBLE PRECISION,
-                wrong_attempts INTEGER DEFAULT 0,
-                device_key TEXT
-            )
-        """)
-        cursor.execute("SELECT COUNT(*) FROM fishes")
-        if cursor.fetchone()[0] == 0:
-            cursor.executemany(
-                "INSERT INTO fishes (name, price, quantity, image_url, is_available) VALUES (%s, %s, %s, %s, %s) ON CONFLICT (name) DO NOTHING",
-                SAMPLE_FISHES,
-            )
-        cursor.execute("SELECT COUNT(*) FROM owner_settings")
-        if cursor.fetchone()[0] == 0:
-            cursor.execute(
-                "INSERT INTO owner_settings (id, username, password, owner_email) VALUES (1, %s, %s, %s)",
-                ("owner", default_pw_hash, OWNER_SECURITY_EMAIL),
-            )
-    else:
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS fishes (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                name TEXT UNIQUE,
-                price REAL,
-                quantity REAL,
-                image_url TEXT,
-                is_available INTEGER DEFAULT 1
-            )
-        """)
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS orders (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                customer_name TEXT,
-                customer_phone TEXT,
-                fish_name TEXT,
-                quantity REAL,
-                total_price REAL,
-                source TEXT,
-                created_at TEXT
-            )
-        """)
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS owner_settings (
-                id INTEGER PRIMARY KEY,
-                username TEXT,
-                password TEXT,
-                owner_email TEXT
-            )
-        """)
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS security_locks (
-                device_key TEXT PRIMARY KEY,
-                pw_fail_count INTEGER DEFAULT 0,
-                pw_locked_until REAL DEFAULT 0,
-                otp_blocked_until REAL DEFAULT 0
-            )
-        """)
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS security_otps (
-                otp_key TEXT PRIMARY KEY,
-                code TEXT,
-                expires_at REAL,
-                wrong_attempts INTEGER DEFAULT 0,
-                device_key TEXT
-            )
-        """)
-        cursor.execute("SELECT COUNT(*) FROM fishes")
-        if cursor.fetchone()[0] == 0:
-            cursor.executemany(
-                "INSERT INTO fishes (name, price, quantity, image_url, is_available) VALUES (?, ?, ?, ?, ?)",
-                SAMPLE_FISHES,
-            )
-        cursor.execute("SELECT COUNT(*) FROM owner_settings")
-        if cursor.fetchone()[0] == 0:
-            cursor.execute(
-                "INSERT INTO owner_settings (id, username, password, owner_email) VALUES (1, ?, ?, ?)",
-                ("owner", default_pw_hash, OWNER_SECURITY_EMAIL),
-            )
-    conn.commit()
-
-
-def get_lock_row(conn, device_key: str) -> dict:
-    p = ph()
-    cursor = conn.cursor()
-    cursor.execute(
-        f"SELECT device_key, pw_fail_count, pw_locked_until, otp_blocked_until FROM security_locks WHERE device_key = {p}",
-        (device_key,),
-    )
-    row = cursor.fetchone()
-    if not row:
-        return {
-            "device_key": device_key,
-            "pw_fail_count": 0,
-            "pw_locked_until": 0.0,
-            "otp_blocked_until": 0.0,
-        }
-    return {
-        "device_key": row[0],
-        "pw_fail_count": int(row[1] or 0),
-        "pw_locked_until": float(row[2] or 0.0),
-        "otp_blocked_until": float(row[3] or 0.0),
-    }
-
-
-def upsert_lock_row(conn, device_key: str, pw_fail_count: int, pw_locked_until: float, otp_blocked_until: float):
-    p = ph()
-    cursor = conn.cursor()
-    if USE_POSTGRES:
-        cursor.execute(
-            f"""
-            INSERT INTO security_locks (device_key, pw_fail_count, pw_locked_until, otp_blocked_until)
-            VALUES ({p}, {p}, {p}, {p})
-            ON CONFLICT (device_key) DO UPDATE SET
-                pw_fail_count = EXCLUDED.pw_fail_count,
-                pw_locked_until = EXCLUDED.pw_locked_until,
-                otp_blocked_until = EXCLUDED.otp_blocked_until
-            """,
-            (device_key, pw_fail_count, pw_locked_until, otp_blocked_until),
-        )
-    else:
-        cursor.execute(
-            f"""
-            INSERT INTO security_locks (device_key, pw_fail_count, pw_locked_until, otp_blocked_until)
-            VALUES ({p}, {p}, {p}, {p})
-            ON CONFLICT(device_key) DO UPDATE SET
-                pw_fail_count = excluded.pw_fail_count,
-                pw_locked_until = excluded.pw_locked_until,
-                otp_blocked_until = excluded.otp_blocked_until
-            """,
-            (device_key, pw_fail_count, pw_locked_until, otp_blocked_until),
-        )
-    conn.commit()
-
-
-def get_device_lock_times(conn, device_key: str) -> tuple[int, int]:
-    now = time.time()
-    rec = get_lock_row(conn, device_key)
-    pw_until = rec["pw_locked_until"]
-    otp_until = rec["otp_blocked_until"]
-    changed = False
-
-    if pw_until > 0 and pw_until <= now:
-        pw_until = 0.0
-        rec["pw_fail_count"] = 0
-        rec["pw_locked_until"] = 0.0
-        changed = True
-
-    if otp_until > 0 and otp_until <= now:
-        otp_until = 0.0
-        rec["otp_blocked_until"] = 0.0
-        changed = True
-
-    if changed:
-        upsert_lock_row(conn, device_key, rec["pw_fail_count"], rec["pw_locked_until"], rec["otp_blocked_until"])
-
-    pw_rem = int(pw_until - now) if pw_until > now else 0
-    otp_rem = int(otp_until - now) if otp_until > now else 0
-    return pw_rem, otp_rem
-
-
-def check_password_lockout(conn, device_key: str):
-    pw_rem, _ = get_device_lock_times(conn, device_key)
-    if pw_rem > 0:
-        rem_text = format_remaining_time(pw_rem)
-        raise HTTPException(
-            status_code=429,
-            detail={
-                "message": f"এই ডিভাইস থেকে ৩ বার ভুল Username/Password দেওয়া হয়েছে! {rem_text} পর আবার চেষ্টা করুন।",
-                "locked": True,
-                "retry_after": pw_rem,
-            },
-        )
-
-
-def record_wrong_password_attempt(conn, device_key: str):
-    now = time.time()
-    rec = get_lock_row(conn, device_key)
-    if rec["pw_locked_until"] > 0 and rec["pw_locked_until"] <= now:
-        rec["pw_fail_count"] = 0
-        rec["pw_locked_until"] = 0.0
-
-    new_count = rec["pw_fail_count"] + 1
-    if new_count >= MAX_PASSWORD_WRONG_ATTEMPTS:
-        locked_until = now + PASSWORD_LOCKOUT_SECONDS
-        upsert_lock_row(conn, device_key, new_count, locked_until, rec["otp_blocked_until"])
-        rem_text = format_remaining_time(PASSWORD_LOCKOUT_SECONDS)
-        raise HTTPException(
-            status_code=429,
-            detail={
-                "message": f"এই ডিভাইস থেকে ৩ বার ভুল Username/Password দেওয়া হয়েছে! {rem_text} এই ডিভাইসে লগইন বন্ধ থাকবে।",
-                "locked": True,
-                "retry_after": PASSWORD_LOCKOUT_SECONDS,
-            },
-        )
-
-    upsert_lock_row(conn, device_key, new_count, 0.0, rec["otp_blocked_until"])
-    remaining_tries = MAX_PASSWORD_WRONG_ATTEMPTS - new_count
-    raise HTTPException(
-        status_code=401,
-        detail={
-            "message": f"ভুল Username বা Password! আর {remaining_tries} বার চেষ্টা করতে পারবেন (৩ বার ভুল হলে এই ডিভাইসে লগইন বন্ধ হয়ে যাবে)।",
-            "locked": False,
-            "remaining_tries": remaining_tries,
-        },
-    )
-
-
-def clear_password_attempts(conn, device_key: str):
-    rec = get_lock_row(conn, device_key)
-    upsert_lock_row(conn, device_key, 0, 0.0, rec["otp_blocked_until"])
-
-
-def check_otp_device_lockout(conn, device_key: str):
-    _, otp_rem = get_device_lock_times(conn, device_key)
-    if otp_rem > 0:
-        rem_text = format_remaining_time(otp_rem)
-        raise HTTPException(
-            status_code=429,
-            detail={
-                "message": f"OTP ২ বার ভুল এন্ট্রি করায় এই ডিভাইস থেকে {rem_text} পর্যন্ত ইমেইলে OTP পাঠানো ও এন্ট্রি করা বন্ধ থাকবে।",
-                "locked": True,
-                "retry_after": otp_rem,
-            },
-        )
-
-
-def block_otp_sending_for_device(conn, device_key: str):
-    rec = get_lock_row(conn, device_key)
-    blocked_until = time.time() + OTP_SEND_BLOCK_SECONDS
-    upsert_lock_row(conn, device_key, rec["pw_fail_count"], rec["pw_locked_until"], blocked_until)
-
-
-def clear_otp_device_lockout(conn, device_key: str):
-    rec = get_lock_row(conn, device_key)
-    upsert_lock_row(conn, device_key, rec["pw_fail_count"], rec["pw_locked_until"], 0.0)
-
-
-def save_otp_record(conn, otp_key: str, code: str, expires_at: float, wrong_attempts: int, device_key: str):
-    p = ph()
-    cursor = conn.cursor()
-    if USE_POSTGRES:
-        cursor.execute(
-            f"""
-            INSERT INTO security_otps (otp_key, code, expires_at, wrong_attempts, device_key)
-            VALUES ({p}, {p}, {p}, {p}, {p})
-            ON CONFLICT (otp_key) DO UPDATE SET
-                code = EXCLUDED.code,
-                expires_at = EXCLUDED.expires_at,
-                wrong_attempts = EXCLUDED.wrong_attempts,
-                device_key = EXCLUDED.device_key
-            """,
-            (otp_key, code, expires_at, wrong_attempts, device_key),
-        )
-    else:
-        cursor.execute(
-            f"""
-            INSERT INTO security_otps (otp_key, code, expires_at, wrong_attempts, device_key)
-            VALUES ({p}, {p}, {p}, {p}, {p})
-            ON CONFLICT(otp_key) DO UPDATE SET
-                code = excluded.code,
-                expires_at = excluded.expires_at,
-                wrong_attempts = excluded.wrong_attempts,
-                device_key = excluded.device_key
-            """,
-            (otp_key, code, expires_at, wrong_attempts, device_key),
-        )
-    conn.commit()
-
-
-def get_otp_record(conn, otp_key: str) -> Optional[dict]:
-    p = ph()
-    cursor = conn.cursor()
-    cursor.execute(
-        f"SELECT otp_key, code, expires_at, wrong_attempts, device_key FROM security_otps WHERE otp_key = {p}",
-        (otp_key,),
-    )
-    row = cursor.fetchone()
-    if not row:
-        return None
-    return {
-        "otp_key": row[0],
-        "code": str(row[1]),
-        "expires_at": float(row[2] or 0.0),
-        "wrong_attempts": int(row[3] or 0),
-        "device_key": row[4] or "",
-    }
-
-
-def delete_otp_record(conn, otp_key: str):
-    p = ph()
-    cursor = conn.cursor()
-    cursor.execute(f"DELETE FROM security_otps WHERE otp_key = {p}", (otp_key,))
-    conn.commit()
-
-
-try:
-    _init_conn = get_db_connection()
-    ensure_tables_and_seed(_init_conn)
-    _init_conn.close()
-except Exception as e:
-    print("Startup DB warning:", e)
+OWNER_SECURITY_EMAIL = "anandajana8487@gmail.com"
+OTP_EXPIRY_SECONDS = 300  # 5 minutes
+
+# Brute-force & OTP Lockout Rules
+MAX_PASSWORD_ATTEMPTS = 3
+PASSWORD_LOCK_SECONDS = 120  # 2 minutes
+MAX_OTP_ATTEMPTS = 2
+OTP_LOCK_SECONDS = 180  # 3 minutes
+
+# Owner Session Tokens (in-memory + DB fallback)
+ACTIVE_TOKENS = {}
+TOKEN_TTL_SECONDS = 86400  # 24 hours
+
+# In-memory Rate Limiter & Lockout Store (backed by DB persistence)
+RATE_LIMIT_STORE = defaultdict(list)
+PASSWORD_ATTEMPT_TRACKER = {}
+OTP_ATTEMPT_TRACKER = {}
+
+if USE_POSTGRES:
+    import psycopg2
+    from psycopg2.extras import RealDictCursor
 
 
 class OrderRequest(BaseModel):
@@ -549,520 +65,816 @@ class OrderRequest(BaseModel):
     fish_name: str = Field(min_length=1, max_length=120)
     quantity: float = Field(gt=0, le=500)
     source: str = Field(default="Smartphone App", max_length=50)
+    device_id: Optional[str] = ""
 
 
-class FishUpdate(BaseModel):
+class FishUpdateRequest(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     price: float = Field(gt=0, le=100000)
     quantity: float = Field(ge=0, le=10000)
     image_url: Optional[str] = ""
 
 
-class FishEditById(BaseModel):
+class FishEditRequest(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     price: float = Field(gt=0, le=100000)
     quantity: float = Field(ge=0, le=10000)
     image_url: Optional[str] = None
 
 
-class ToggleAvailability(BaseModel):
-    fish_id: int = Field(gt=0)
+class FishToggleRequest(BaseModel):
+    fish_id: int
     is_available: bool
 
 
 class OwnerLoginRequest(BaseModel):
-    username: str = Field(min_length=1, max_length=80)
+    username: str = Field(min_length=1, max_length=100)
     password: str = Field(min_length=1, max_length=200)
     device_id: Optional[str] = ""
 
 
 class SendOtpRequest(BaseModel):
-    email: Optional[str] = OWNER_SECURITY_EMAIL
+    email: str = Field(min_length=5, max_length=200)
     device_id: Optional[str] = ""
 
 
 class VerifyOtpLoginRequest(BaseModel):
-    email: Optional[str] = OWNER_SECURITY_EMAIL
-    otp_code: str = Field(min_length=1, max_length=6)
+    email: str = Field(min_length=5, max_length=200)
+    otp_code: str = Field(min_length=6, max_length=6)
     device_id: Optional[str] = ""
 
 
-class VerifyAndUpdateCredentialsRequest(BaseModel):
-    email: Optional[str] = OWNER_SECURITY_EMAIL
-    otp_code: str = Field(min_length=1, max_length=6)
-    new_username: str = Field(min_length=2, max_length=80)
-    new_password: str = Field(min_length=4, max_length=200)
+class VerifyUpdateCredentialsRequest(BaseModel):
+    email: str = Field(min_length=5, max_length=200)
+    otp_code: str = Field(min_length=6, max_length=6)
+    new_username: str = Field(min_length=1, max_length=100)
+    new_password: str = Field(min_length=1, max_length=200)
     device_id: Optional[str] = ""
 
 
 class BulkDeleteOrdersRequest(BaseModel):
-    order_ids: List[int] = Field(min_length=1, max_length=200)
+    order_ids: List[int]
 
 
-def send_otp_email(recipient_email: str, otp_code: str) -> bool:
-    sender_email = os.getenv("SMTP_EMAIL", SMTP_EMAIL).strip() or OWNER_SECURITY_EMAIL
-    brevo_key = os.getenv("BREVO_API_KEY", BREVO_API_KEY).strip()
-
-    email_subject = f"🐟 Fish Shop Security Verification Code: {otp_code}"
-    email_text = (
-        f"আপনার তাজা মাছের দোকানের Owner লগইন / পাসওয়ার্ড পরিবর্তনের জন্য ৬ সংখ্যার সিকিউরিটি কোড হলো:\n\n"
-        f"{otp_code}\n\n"
-        f"এই কোডটি ৫ মিনিট পর্যন্ত কার্যকর থাকবে। আপনি এই অনুরোধ না করে থাকলে ইমেইলটি উপেক্ষা করুন।"
+def hash_password(raw_password: str, salt: Optional[str] = None) -> str:
+    if not salt:
+        salt = secrets.token_hex(16)
+    dk = hashlib.pbkdf2_hmac(
+        "sha256",
+        raw_password.encode("utf-8"),
+        salt.encode("utf-8"),
+        120_000,
     )
+    return f"pbkdf2_sha256${salt}${dk.hex()}"
 
-    if brevo_key:
-        payload = {
-            "sender": {"name": "Ananda Fish Shop", "email": sender_email},
-            "to": [{"email": recipient_email}],
-            "subject": email_subject,
-            "textContent": email_text,
-        }
-        req = urllib.request.Request(
-            "https://api.brevo.com/v3/smtp/email",
-            data=json.dumps(payload).encode("utf-8"),
-            headers={
-                "accept": "application/json",
-                "api-key": brevo_key,
-                "content-type": "application/json",
-            },
-            method="POST",
-        )
-        try:
-            with urllib.request.urlopen(req, timeout=15) as resp:
-                if resp.status in (200, 201, 202):
-                    return True
-        except urllib.error.HTTPError as e:
-            err_body = e.read().decode("utf-8", errors="ignore")
-            raise RuntimeError(f"Brevo API Error ({e.code}): {err_body}")
 
-    clean_pass = os.getenv("SMTP_APP_PASSWORD", SMTP_APP_PASSWORD).replace(" ", "").strip()
-    if not sender_email or not clean_pass:
-        print(f"\n[DEV MODE OTP] Email: {recipient_email} | 6-Digit OTP Code: {otp_code}\n")
+def verify_password(raw_password: str, stored_password: str) -> bool:
+    if not stored_password:
         return False
+    if stored_password.startswith("pbkdf2_sha256$"):
+        parts = stored_password.split("$")
+        if len(parts) != 3:
+            return False
+        _, salt, expected_hex = parts
+        candidate = hash_password(raw_password, salt)
+        return secrets.compare_digest(candidate, stored_password)
+    return secrets.compare_digest(raw_password, stored_password)
+
+
+def issue_auth_token(username: str) -> str:
+    token = secrets.token_urlsafe(32)
+    ACTIVE_TOKENS[token] = {
+        "username": username,
+        "expires_at": time.time() + TOKEN_TTL_SECONDS,
+    }
+    return token
+
+
+def verify_owner_token(request: Request) -> str:
+    auth_header = request.headers.get("Authorization", "")
+    if not auth_header.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="অনুমতি নেই। দয়া করে Owner Login করুন।")
+    token = auth_header.replace("Bearer ", "", 1).strip()
+    session_data = ACTIVE_TOKENS.get(token)
+    if not session_data or session_data["expires_at"] < time.time():
+        ACTIVE_TOKENS.pop(token, None)
+        raise HTTPException(status_code=401, detail="সেশনের মেয়াদ শেষ হয়েছে। আবার Login করুন।")
+    return session_data["username"]
+
+
+def enforce_rate_limit(bucket: str, max_requests: int, window_seconds: int, message: str):
+    now = time.time()
+    timestamps = [t for t in RATE_LIMIT_STORE[bucket] if now - t < window_seconds]
+    if len(timestamps) >= max_requests:
+        raise HTTPException(status_code=429, detail=message)
+    timestamps.append(now)
+    RATE_LIMIT_STORE[bucket] = timestamps
+
+
+def get_client_ip(request: Request) -> str:
+    forwarded = request.headers.get("X-Forwarded-For", "").split(",")[0].strip()
+    if forwarded:
+        return forwarded
+    return request.client.host if request.client else "unknown"
+
+
+def get_device_lock_id(request: Request, device_id: Optional[str] = "") -> str:
+    clean_dev = re.sub(r"[^a-zA-Z0-9_-]", "", (device_id or "").strip())[:64]
+    ip = get_client_ip(request)
+    if clean_dev:
+        return f"dev:{clean_dev}|ip:{ip}"
+    ua = request.headers.get("User-Agent", "")[:120]
+    ua_hash = hashlib.sha256(ua.encode("utf-8")).hexdigest()[:16]
+    return f"ip:{ip}|ua:{ua_hash}"
+
+
+def format_wait_bangla(seconds: int) -> str:
+    secs = max(1, int(seconds))
+    mins, rem = divmod(secs, 60)
+    if mins > 0 and rem > 0:
+        return f"{mins} মিনিট {rem} সেকেন্ড"
+    if mins > 0:
+        return f"{mins} মিনিট"
+    return f"{rem} সেকেন্ড"
+
+
+def get_db_lock_record(device_key: str, lock_type: str) -> dict:
+    now = time.time()
+    conn = get_db_connection()
+    try:
+        ensure_tables_and_seed(conn)
+        cursor = conn.cursor()
+        p = ph()
+        cursor.execute(
+            f"SELECT fails, locked_until FROM device_locks WHERE device_key = {p} AND lock_type = {p}",
+            (device_key, lock_type),
+        )
+        row = cursor.fetchone()
+        if not row:
+            return {"fails": 0, "locked_until": 0.0}
+        fails, locked_until = int(row[0] or 0), float(row[1] or 0.0)
+        if locked_until > 0 and now >= locked_until:
+            cursor.execute(
+                f"DELETE FROM device_locks WHERE device_key = {p} AND lock_type = {p}",
+                (device_key, lock_type),
+            )
+            conn.commit()
+            return {"fails": 0, "locked_until": 0.0}
+        return {"fails": fails, "locked_until": locked_until}
+    finally:
+        conn.close()
+
+
+def save_db_lock_record(device_key: str, lock_type: str, fails: int, locked_until: float):
+    conn = get_db_connection()
+    try:
+        ensure_tables_and_seed(conn)
+        cursor = conn.cursor()
+        p = ph()
+        cursor.execute(
+            f"DELETE FROM device_locks WHERE device_key = {p} AND lock_type = {p}",
+            (device_key, lock_type),
+        )
+        if fails > 0 or locked_until > 0:
+            cursor.execute(
+                f"INSERT INTO device_locks (device_key, lock_type, fails, locked_until) VALUES ({p}, {p}, {p}, {p})",
+                (device_key, lock_type, fails, locked_until),
+            )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def clear_db_lock_record(device_key: str, lock_type: str):
+    save_db_lock_record(device_key, lock_type, 0, 0.0)
+
+
+def check_attempt_lock(tracker: dict, key: str, lock_type: str, action_label: str) -> int:
+    now = time.time()
+    rec = get_db_lock_record(key, lock_type)
+    if rec["locked_until"] > now:
+        tracker[key] = rec
+        remaining = int(rec["locked_until"] - now) + 1
+        raise HTTPException(
+            status_code=429,
+            detail={
+                "message": f"🔒 নিরাপত্তা লক সক্রিয়! অনুগ্রহ করে {format_wait_bangla(remaining)} পর আবার {action_label} করুন।",
+                "locked": True,
+                "retry_after": remaining,
+                "lock_type": lock_type,
+            },
+        )
+    tracker[key] = rec
+    return 0
+
+
+def register_failed_attempt(
+    tracker: dict,
+    key: str,
+    lock_type: str,
+    max_attempts: int,
+    lock_seconds: int,
+    item_label: str,
+) -> dict:
+    now = time.time()
+    rec = get_db_lock_record(key, lock_type)
+    rec["fails"] = int(rec.get("fails", 0)) + 1
+
+    if rec["fails"] >= max_attempts:
+        rec["locked_until"] = now + lock_seconds
+        tracker[key] = rec
+        save_db_lock_record(key, lock_type, rec["fails"], rec["locked_until"])
+        return {
+            "locked": True,
+            "retry_after": lock_seconds,
+            "lock_type": lock_type,
+            "message": f"🔒 {max_attempts} বার ভুল {item_label} দেওয়া হয়েছে! নিরাপত্তা রক্ষায় {format_wait_bangla(lock_seconds)} পর্যন্ত এন্ট্রি বন্ধ থাকবে।",
+        }
+
+    remaining_tries = max_attempts - rec["fails"]
+    tracker[key] = rec
+    save_db_lock_record(key, lock_type, rec["fails"], 0.0)
+    return {
+        "locked": False,
+        "retry_after": 0,
+        "lock_type": lock_type,
+        "message": f"ভুল {item_label}! আর {remaining_tries} বার সুযোগ বাকি আছে।",
+    }
+
+
+def reset_attempt_tracker(tracker: dict, key: str, lock_type: str):
+    tracker.pop(key, None)
+    clear_db_lock_record(key, lock_type)
+
+
+def mask_email(email: str) -> str:
+    if "@" not in email:
+        return email
+    local, domain = email.split("@", 1)
+    first_char = local[:1]
+    last_char = local[-1:] if len(local) > 1 else ""
+    stars = "*" * max(1, len(local) - 2)
+    masked_local = f"{first_char}{stars}{last_char}"
+
+    domain_parts = domain.split(".")
+    d_name = domain_parts[0]
+    d_ext = ".".join(domain_parts[1:])
+    masked_d_name = d_name[:-1] if len(d_name) > 1 else d_name
+    masked_domain = f"{masked_d_name}.{d_ext}" if d_ext else masked_d_name
+    return f"{masked_local}@{masked_domain}"
+
+
+def get_default_fish_photo(fish_name: str) -> str:
+    name = fish_name.lower()
+    if "katla" in name or "কাতলা" in name:
+        return "https://commons.wikimedia.org/wiki/Special:FilePath/Catla_catla.jpg?width=250"
+    elif "hilsa" in name or "ilish" in name or "ইলিশ" in name:
+        return "https://commons.wikimedia.org/wiki/Special:FilePath/Tenualosa_ilisha.jpg?width=250"
+    elif "prawn" in name or "chingri" in name or "চিংড়ি" in name or "চিংড়ি" in name:
+        return "https://commons.wikimedia.org/wiki/Special:FilePath/Penaeus_monodon.jpg?width=250"
+    elif "pabda" in name or "পাবদা" in name:
+        return "https://commons.wikimedia.org/wiki/Special:FilePath/Ompok_bimaculatus.jpg?width=250"
+    elif "vetki" in name or "bhetki" in name or "ভেটকি" in name:
+        return "https://commons.wikimedia.org/wiki/Special:FilePath/Lates_calcarifer.jpg?width=250"
+    elif "tangra" in name or "টেংরা" in name:
+        return "https://commons.wikimedia.org/wiki/Special:FilePath/Mystus_tengara.jpg?width=250"
+    elif "koi" in name or "কৈ" in name:
+        return "https://commons.wikimedia.org/wiki/Special:FilePath/Anabas_testudineus.jpg?width=250"
+    elif "magur" in name or "মাগুর" in name:
+        return "https://commons.wikimedia.org/wiki/Special:FilePath/Clarias_batrachus.jpg?width=250"
+    elif "shol" in name or "শোল" in name:
+        return "https://commons.wikimedia.org/wiki/Special:FilePath/Channa_striata.jpg?width=250"
+    elif "boal" in name or "বোয়াল" in name or "বোয়াল" in name:
+        return "https://commons.wikimedia.org/wiki/Special:FilePath/Wallago_attu.jpg?width=250"
+    elif "rupchanda" in name or "রূপচাঁদা" in name:
+        return "https://commons.wikimedia.org/wiki/Special:FilePath/Pampus_argenteus.jpg?width=250"
+    elif "pomfret" in name or "পমফ্রেট" in name:
+        return "https://commons.wikimedia.org/wiki/Special:FilePath/Pampus_chinensis.jpg?width=250"
+    elif "telapia" in name or "tilapia" in name or "তেলাপিয়া" in name or "তেলাপিয়া" in name:
+        return "https://commons.wikimedia.org/wiki/Special:FilePath/Oreochromis_mossambicus.jpg?width=250"
+    elif "bata" in name or "বাটা" in name:
+        return "https://commons.wikimedia.org/wiki/Special:FilePath/Labeo_bata.jpg?width=250"
+    elif "mrigel" in name or "মৃগেল" in name:
+        return "https://commons.wikimedia.org/wiki/Special:FilePath/Cirrhinus_mrigala.jpg?width=250"
+    elif "parshe" in name or "পারশে" in name:
+        return "https://commons.wikimedia.org/wiki/Special:FilePath/Liza_parsia.jpg?width=250"
+    elif "aar" in name or "আড়" in name or "আড়" in name:
+        return "https://commons.wikimedia.org/wiki/Special:FilePath/Sperata_aor.jpg?width=250"
+    elif "chital" in name or "চিতল" in name:
+        return "https://commons.wikimedia.org/wiki/Special:FilePath/Chitala_chitala.jpg?width=250"
+    elif "pangas" in name or "পাঙ্গাস" in name:
+        return "https://commons.wikimedia.org/wiki/Special:FilePath/Pangasius_pangasius.jpg?width=250"
+    elif "rui" in name or "রুই" in name:
+        return "https://commons.wikimedia.org/wiki/Special:FilePath/Labeo_rohita.JPG?width=250"
+    else:
+        safe_label = urllib.parse.quote(fish_name[:18])
+        return f"https://placehold.co/250x180/0284c7/ffffff?text={safe_label}"
+
+
+def get_db_connection():
+    if USE_POSTGRES:
+        return psycopg2.connect(DATABASE_URL)
+    return sqlite3.connect(DB_NAME, check_same_thread=False)
+
+
+def ph():
+    return "%s" if USE_POSTGRES else "?"
+
+
+def fetch_all_dicts(cursor):
+    columns = [desc[0] for desc in cursor.description]
+    return [dict(zip(columns, row)) for row in cursor.fetchall()]
+
+
+def ensure_tables_and_seed(conn):
+    cursor = conn.cursor()
+    if USE_POSTGRES:
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS fishes (
+                id SERIAL PRIMARY KEY,
+                name TEXT UNIQUE,
+                price REAL,
+                quantity REAL,
+                is_available INTEGER DEFAULT 1,
+                image_url TEXT DEFAULT ''
+            )
+        """)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS orders (
+                id SERIAL PRIMARY KEY,
+                customer_name TEXT,
+                customer_phone TEXT,
+                fish_name TEXT,
+                quantity REAL,
+                total_price REAL,
+                source TEXT,
+                created_at TEXT,
+                device_key TEXT DEFAULT ''
+            )
+        """)
+        cursor.execute("ALTER TABLE orders ADD COLUMN IF NOT EXISTS device_key TEXT DEFAULT ''")
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS owner_settings (
+                id INTEGER PRIMARY KEY,
+                username TEXT,
+                password TEXT,
+                security_email TEXT DEFAULT 'anandajana8487@gmail.com',
+                otp_code TEXT DEFAULT '',
+                otp_expires_at REAL DEFAULT 0
+            )
+        """)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS device_locks (
+                device_key TEXT NOT NULL,
+                lock_type TEXT NOT NULL,
+                fails INTEGER DEFAULT 0,
+                locked_until REAL DEFAULT 0,
+                PRIMARY KEY (device_key, lock_type)
+            )
+        """)
+        cursor.execute("ALTER TABLE owner_settings ADD COLUMN IF NOT EXISTS security_email TEXT DEFAULT 'anandajana8487@gmail.com'")
+        cursor.execute("ALTER TABLE owner_settings ADD COLUMN IF NOT EXISTS otp_code TEXT DEFAULT ''")
+        cursor.execute("ALTER TABLE owner_settings ADD COLUMN IF NOT EXISTS otp_expires_at REAL DEFAULT 0")
+    else:
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS fishes (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT UNIQUE,
+                price REAL,
+                quantity REAL,
+                is_available INTEGER DEFAULT 1,
+                image_url TEXT DEFAULT ''
+            )
+        """)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS orders (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                customer_name TEXT,
+                customer_phone TEXT,
+                fish_name TEXT,
+                quantity REAL,
+                total_price REAL,
+                source TEXT,
+                created_at TEXT,
+                device_key TEXT DEFAULT ''
+            )
+        """)
+        cursor.execute("PRAGMA table_info(orders)")
+        order_cols = [col[1] for col in cursor.fetchall()]
+        if "device_key" not in order_cols:
+            cursor.execute("ALTER TABLE orders ADD COLUMN device_key TEXT DEFAULT ''")
+
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS owner_settings (
+                id INTEGER PRIMARY KEY,
+                username TEXT,
+                password TEXT,
+                security_email TEXT DEFAULT 'anandajana8487@gmail.com',
+                otp_code TEXT DEFAULT '',
+                otp_expires_at REAL DEFAULT 0
+            )
+        """)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS device_locks (
+                device_key TEXT NOT NULL,
+                lock_type TEXT NOT NULL,
+                fails INTEGER DEFAULT 0,
+                locked_until REAL DEFAULT 0,
+                PRIMARY KEY (device_key, lock_type)
+            )
+        """)
+        cursor.execute("PRAGMA table_info(owner_settings)")
+        cols = [col[1] for col in cursor.fetchall()]
+        if "security_email" not in cols:
+            cursor.execute("ALTER TABLE owner_settings ADD COLUMN security_email TEXT DEFAULT 'anandajana8487@gmail.com'")
+        if "otp_code" not in cols:
+            cursor.execute("ALTER TABLE owner_settings ADD COLUMN otp_code TEXT DEFAULT ''")
+        if "otp_expires_at" not in cols:
+            cursor.execute("ALTER TABLE owner_settings ADD COLUMN otp_expires_at REAL DEFAULT 0")
+
+    p = ph()
+    cursor.execute("SELECT COUNT(*) FROM owner_settings")
+    if cursor.fetchone()[0] == 0:
+        default_user = os.getenv("OWNER_USERNAME", "owner")
+        default_pass = hash_password(os.getenv("OWNER_PASSWORD", "1234"))
+        cursor.execute(
+            f"INSERT INTO owner_settings (id, username, password, security_email, otp_code, otp_expires_at) VALUES (1, {p}, {p}, {p}, '', 0)",
+            (default_user, default_pass, OWNER_SECURITY_EMAIL),
+        )
+    else:
+        cursor.execute("SELECT id, password FROM owner_settings WHERE id = 1")
+        row = cursor.fetchone()
+        if row and row[1] and not row[1].startswith("pbkdf2_sha256$"):
+            hashed = hash_password(row[1])
+            cursor.execute(f"UPDATE owner_settings SET password = {p} WHERE id = 1", (hashed,))
+        cursor.execute(
+            f"UPDATE owner_settings SET security_email = {p} WHERE id = 1",
+            (OWNER_SECURITY_EMAIL,),
+        )
+
+    cursor.execute("SELECT COUNT(*) FROM fishes")
+    if cursor.fetchone()[0] == 0:
+        sample_fishes = [
+            ("রুই (Rui)", 220, 25, 1, get_default_fish_photo("Rui")),
+            ("কাতলা (Katla)", 260, 20, 1, get_default_fish_photo("Katla")),
+            ("ইলিশ (Hilsa)", 1200, 10, 1, get_default_fish_photo("Hilsa")),
+            ("চিংড়ি (Prawn)", 450, 15, 1, get_default_fish_photo("Prawn")),
+            ("পাবদা (Pabda)", 380, 12, 1, get_default_fish_photo("Pabda")),
+            ("ভেটকি (Vetki)", 550, 8, 1, get_default_fish_photo("Vetki")),
+        ]
+        for fish in sample_fishes:
+            cursor.execute(
+                f"INSERT INTO fishes (name, price, quantity, is_available, image_url) VALUES ({p}, {p}, {p}, {p}, {p})",
+                fish,
+            )
+    conn.commit()
+
+
+def send_otp_via_email(to_email: str, otp_code: str):
+    smtp_host = os.getenv("SMTP_HOST", "smtp.gmail.com").strip()
+    smtp_port = int(os.getenv("SMTP_PORT", "465").strip())
+    smtp_user = os.getenv("SMTP_USER", "").strip()
+    smtp_pass = os.getenv("SMTP_PASS", "").strip()
+
+    if not smtp_user or not smtp_pass:
+        raise HTTPException(
+            status_code=500,
+            detail="সার্ভারে SMTP_USER এবং SMTP_PASS সেট করা নেই! Render Environment-এ Gmail App Password সেট করুন।",
+        )
 
     msg = EmailMessage()
-    msg["Subject"] = email_subject
-    msg["From"] = sender_email
-    msg["To"] = recipient_email
-    msg.set_content(email_text)
-
-    try:
-        context = ssl.create_default_context()
-        with smtplib.SMTP_SSL(SMTP_HOST, 465, context=context, timeout=15) as server:
-            server.login(sender_email, clean_pass)
-            server.send_message(msg)
-        return True
-    except Exception:
-        with smtplib.SMTP(SMTP_HOST, 587, timeout=15) as server:
-            server.starttls()
-            server.login(sender_email, clean_pass)
-            server.send_message(msg)
-        return True
-
-
-def handle_otp_mismatch(conn, rec: dict, device_key: str, otp_key: str):
-    wrong_count = rec["wrong_attempts"] + 1
-
-    if wrong_count < MAX_OTP_WRONG_ATTEMPTS:
-        save_otp_record(conn, otp_key, rec["code"], rec["expires_at"], wrong_count, device_key)
-        remaining_otp_tries = MAX_OTP_WRONG_ATTEMPTS - wrong_count
-        raise HTTPException(
-            status_code=400,
-            detail={
-                "message": f"ভুল ৬ সংখ্যার কোড! আর {remaining_otp_tries} বার সঠিক কোড এন্ট্রি করতে পারবেন।",
-                "locked": False,
-            },
-        )
-
-    delete_otp_record(conn, otp_key)
-    block_otp_sending_for_device(conn, device_key)
-    rem_text = format_remaining_time(OTP_SEND_BLOCK_SECONDS)
-    raise HTTPException(
-        status_code=429,
-        detail={
-            "message": f"OTP ২ বার ভুল এন্ট্রি করা হয়েছে! শুধুমাত্র এই ডিভাইস থেকে {rem_text} পর্যন্ত ইমেইলে OTP পাঠানো ও এন্ট্রি করা বন্ধ থাকবে।",
-            "locked": True,
-            "retry_after": OTP_SEND_BLOCK_SECONDS,
-        },
+    msg["Subject"] = f"Ananda Fish Shop - Security Verification Code: {otp_code}"
+    msg["From"] = f"Ananda Fish Shop <{smtp_user}>"
+    msg["To"] = to_email
+    msg.set_content(
+        f"নমস্কার,\n\n"
+        f"Ananda Fish Shop-এর Owner Security Verification Code হলো:\n\n"
+        f"      {otp_code}\n\n"
+        f"এই ৬ সংখ্যার কোডটি আগামী ৫ মিনিট পর্যন্ত কার্যকর থাকবে।\n"
+        f"আপনি যদি এই অনুরোধ না করে থাকেন, তবে এই ইমেইলটি উপেক্ষা করুন।"
     )
 
+    try:
+        if smtp_port == 465:
+            with smtplib.SMTP_SSL(smtp_host, smtp_port, timeout=15) as server:
+                server.login(smtp_user, smtp_pass)
+                server.send_message(msg)
+        else:
+            with smtplib.SMTP(smtp_host, smtp_port, timeout=15) as server:
+                server.starttls()
+                server.login(smtp_user, smtp_pass)
+                server.send_message(msg)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"ইমেইল পাঠানো ব্যর্থ হয়েছে: {str(e)}")
 
-@app.get("/")
-def serve_index():
+
+def init_db():
+    conn = get_db_connection()
+    try:
+        ensure_tables_and_seed(conn)
+    finally:
+        conn.close()
+
+
+init_db()
+
+
+@app.get("/", response_class=HTMLResponse)
+def serve_home():
     index_path = os.path.join(BASE_DIR, "index.html")
     if os.path.exists(index_path):
-        return FileResponse(index_path)
-    return {"status": "running", "database_mode": "postgresql" if USE_POSTGRES else "sqlite"}
-
-
-@app.get("/admin")
-def serve_admin():
-    admin_path = os.path.join(BASE_DIR, "admin.html")
-    if os.path.exists(admin_path):
-        return FileResponse(admin_path)
-    raise HTTPException(status_code=404, detail="admin.html পাওয়া যায়নি")
-
-
-@app.get("/index.html")
-def serve_index_html():
-    return serve_index()
-
-
-@app.get("/admin.html")
-def serve_admin_html():
-    return serve_admin()
+        with open(index_path, "r", encoding="utf-8") as f:
+            return HTMLResponse(
+                content=f.read(),
+                headers={
+                    "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+                    "Pragma": "no-cache",
+                },
+            )
+    return HTMLResponse("<h1>index.html not found</h1>")
 
 
 @app.get("/health")
 def health_check():
-    return {"status": "ok", "database_mode": "postgresql" if USE_POSTGRES else "sqlite"}
+    return {"status": "ok"}
 
 
 @app.get("/owner/lock-status")
 def owner_lock_status(request: Request, device_id: str = ""):
     device_key = get_device_lock_id(request, device_id)
-    conn = get_db_connection()
-    try:
-        ensure_tables_and_seed(conn)
-        pw_rem, otp_rem = get_device_lock_times(conn, device_key)
-        return {
-            "password_locked": pw_rem > 0,
-            "password_retry_after": pw_rem,
-            "otp_locked": otp_rem > 0,
-            "otp_retry_after": otp_rem,
-        }
-    finally:
-        conn.close()
+    now = time.time()
+
+    pw_rec = get_db_lock_record(device_key, "password")
+    otp_rec = get_db_lock_record(device_key, "otp")
+
+    pw_rem = max(0, int(pw_rec["locked_until"] - now) + 1) if pw_rec["locked_until"] > now else 0
+    otp_rem = max(0, int(otp_rec["locked_until"] - now) + 1) if otp_rec["locked_until"] > now else 0
+
+    return {
+        "password_locked": pw_rem > 0,
+        "password_retry_after": pw_rem,
+        "otp_locked": otp_rem > 0,
+        "otp_retry_after": otp_rem,
+    }
 
 
 @app.post("/owner/login")
-def owner_login(data: OwnerLoginRequest, request: Request):
-    clean_user = data.username.strip()
-    device_key = get_device_lock_id(request, data.device_id)
+def owner_login(req: OwnerLoginRequest, request: Request):
+    device_key = get_device_lock_id(request, req.device_id)
+    check_attempt_lock(PASSWORD_ATTEMPT_TRACKER, device_key, "password", "Username ও Password দিয়ে Login")
 
     conn = get_db_connection()
     try:
         ensure_tables_and_seed(conn)
-        check_password_lockout(conn, device_key)
-
         cursor = conn.cursor()
-        p = ph()
         cursor.execute("SELECT username, password FROM owner_settings WHERE id = 1")
         row = cursor.fetchone()
         if not row:
-            raise HTTPException(status_code=500, detail="Owner settings পাওয়া যায়নি।")
+            raise HTTPException(status_code=500, detail="Owner credentials not configured")
 
-        db_user, db_pass = row[0], row[1]
-        if clean_user == db_user and verify_password(data.password.strip(), db_pass):
-            if not db_pass.startswith("pbkdf2_sha256$"):
-                new_hash = hash_password(data.password.strip())
-                cursor.execute(f"UPDATE owner_settings SET password = {p} WHERE id = 1", (new_hash,))
-                conn.commit()
+        stored_user, stored_pass = row[0], row[1]
+        if not (secrets.compare_digest(req.username.strip(), stored_user) and verify_password(req.password.strip(), stored_pass)):
+            lock_info = register_failed_attempt(
+                PASSWORD_ATTEMPT_TRACKER,
+                device_key,
+                "password",
+                MAX_PASSWORD_ATTEMPTS,
+                PASSWORD_LOCK_SECONDS,
+                "Username বা Password",
+            )
+            raise HTTPException(
+                status_code=429 if lock_info["locked"] else 401,
+                detail=lock_info,
+            )
 
-            clear_password_attempts(conn, device_key)
-            token = create_owner_token(db_user)
-            return {
-                "status": "success",
-                "username": db_user,
-                "owner_email": OWNER_SECURITY_EMAIL,
-                "token": token,
-            }
-
-        record_wrong_password_attempt(conn, device_key)
+        reset_attempt_tracker(PASSWORD_ATTEMPT_TRACKER, device_key, "password")
+        token = issue_auth_token(stored_user)
+        return {"status": "success", "message": "Login successful", "token": token}
     finally:
         conn.close()
 
 
 @app.get("/owner/settings")
-def get_owner_settings(_auth: dict = Depends(require_owner_auth)):
+def get_owner_settings(current_user: str = Depends(verify_owner_token)):
     conn = get_db_connection()
     try:
         ensure_tables_and_seed(conn)
         cursor = conn.cursor()
-        cursor.execute("SELECT username FROM owner_settings WHERE id = 1")
+        cursor.execute("SELECT username, security_email FROM owner_settings WHERE id = 1")
         row = cursor.fetchone()
-        return {
-            "username": row[0] if row else "owner",
-            "owner_email": OWNER_SECURITY_EMAIL,
-        }
+        if not row:
+            return {"username": "owner", "masked_email": mask_email(OWNER_SECURITY_EMAIL)}
+        return {"username": row[0], "masked_email": mask_email(OWNER_SECURITY_EMAIL)}
     finally:
         conn.close()
 
 
 @app.post("/owner/send-otp")
-def send_owner_otp(data: SendOtpRequest, request: Request):
-    device_key = get_device_lock_id(request, data.device_id)
+def send_owner_otp(req: SendOtpRequest, request: Request):
+    device_key = get_device_lock_id(request, req.device_id)
+    check_attempt_lock(OTP_ATTEMPT_TRACKER, device_key, "otp", "OTP কোড পাঠানো বা ভেরিফাই")
+
+    entered_email = req.email.strip().lower()
+    if entered_email != OWNER_SECURITY_EMAIL:
+        raise HTTPException(
+            status_code=403,
+            detail="শুধুমাত্র অনুমোদিত Owner ইমেইলেই ভেরিফিকেশন কোড পাঠানো যাবে।",
+        )
+
+    otp_code = f"{random.randint(100000, 999999)}"
+    expires_at = time.time() + OTP_EXPIRY_SECONDS
+    hashed_otp = hash_password(otp_code)
+
     conn = get_db_connection()
     try:
         ensure_tables_and_seed(conn)
-        check_otp_device_lockout(conn, device_key)
-
-        enforce_rate_limit(
-            f"send_otp_rl:{device_key}",
-            max_requests=5,
-            window_seconds=300,
-            message="৫ মিনিটে সর্বোচ্চ ৫টি OTP পাঠানো যায়। কিছুক্ষণ পর আবার চেষ্টা করুন।",
+        cursor = conn.cursor()
+        p = ph()
+        cursor.execute(
+            f"UPDATE owner_settings SET security_email = {p}, otp_code = {p}, otp_expires_at = {p} WHERE id = 1",
+            (OWNER_SECURITY_EMAIL, hashed_otp, expires_at),
         )
-
-        target_email = OWNER_SECURITY_EMAIL
-        otp_code = f"{random.randint(100000, 999999)}"
-        otp_key = f"{target_email.lower()}:{device_key}"
-        save_otp_record(
-            conn=conn,
-            otp_key=otp_key,
-            code=otp_code,
-            expires_at=time.time() + OTP_TTL_SECONDS,
-            wrong_attempts=0,
-            device_key=device_key,
-        )
+        conn.commit()
     finally:
         conn.close()
 
-    try:
-        sent_via_email = send_otp_email(target_email, otp_code)
-    except Exception as e:
-        raise HTTPException(
-            status_code=500,
-            detail=f"ইমেইল পাঠানো যায়নি (Render-এ BREVO_API_KEY সেট করুন): {str(e)}",
-        )
-
-    if sent_via_email:
-        return {
-            "status": "sent",
-            "message": "✅ আপনার নির্ধারিত ইমেইলে ৬ সংখ্যার কোড পাঠানো হয়েছে! Gmail ইনবক্স বা স্প্যাম ফোল্ডার দেখুন।",
-        }
+    send_otp_via_email(OWNER_SECURITY_EMAIL, otp_code)
     return {
-        "status": "dev_sent",
-        "message": "✅ OTP তৈরি হয়েছে! Render-এ BREVO_API_KEY সেট করলে সরাসরি Gmail-এ যাবে।",
+        "status": "success",
+        "message": f"✅ {mask_email(OWNER_SECURITY_EMAIL)} ইমেইলে ৬ সংখ্যার কোড পাঠানো হয়েছে (৫ মিনিট কার্যকর)।",
     }
 
 
 @app.post("/owner/verify-otp-login")
-def verify_otp_login(data: VerifyOtpLoginRequest, request: Request):
-    target_email = OWNER_SECURITY_EMAIL
-    code = data.otp_code.strip()
-    device_key = get_device_lock_id(request, data.device_id)
-    otp_key = f"{target_email.lower()}:{device_key}"
+def verify_otp_login(req: VerifyOtpLoginRequest, request: Request):
+    device_key = get_device_lock_id(request, req.device_id)
+    check_attempt_lock(OTP_ATTEMPT_TRACKER, device_key, "otp", "৬ সংখ্যার কোড দিয়ে Login")
+
+    entered_email = req.email.strip().lower()
+    entered_otp = req.otp_code.strip()
+
+    if entered_email != OWNER_SECURITY_EMAIL:
+        raise HTTPException(status_code=403, detail="ভুল ইমেইল ঠিকানা!")
+
+    if not entered_otp.isdigit() or len(entered_otp) != 6:
+        raise HTTPException(status_code=400, detail="৬ সংখ্যার সঠিক কোড দিন।")
 
     conn = get_db_connection()
     try:
         ensure_tables_and_seed(conn)
-        check_otp_device_lockout(conn, device_key)
-
-        record = get_otp_record(conn, otp_key)
-        if not record:
-            raise HTTPException(status_code=400, detail="আগে 'Send Code' চেপে আপনার ইমেইলে কোড পাঠান।")
-
-        if time.time() > record["expires_at"]:
-            delete_otp_record(conn, otp_key)
-            raise HTTPException(status_code=400, detail="কোডের মেয়াদ শেষ হয়ে গেছে। আবার নতুন কোড পাঠান।")
-
-        if not hmac.compare_digest(record["code"], code):
-            handle_otp_mismatch(conn, record, device_key, otp_key)
-
-        delete_otp_record(conn, otp_key)
-        clear_otp_device_lockout(conn, device_key)
-
         cursor = conn.cursor()
-        cursor.execute("SELECT username FROM owner_settings WHERE id = 1")
+        cursor.execute("SELECT username, otp_code, otp_expires_at FROM owner_settings WHERE id = 1")
         row = cursor.fetchone()
-        owner_username = row[0] if row else "owner"
+        if not row:
+            raise HTTPException(status_code=500, detail="Owner settings not found")
 
-        token = create_owner_token(owner_username)
-        return {
-            "status": "success",
-            "username": owner_username,
-            "token": token,
-            "message": "✅ ভেরিফিকেশন ও লগইন সফল হয়েছে!",
-        }
+        stored_user, saved_otp, expires_at = row[0], row[1], float(row[2] or 0)
+        if not saved_otp or time.time() > expires_at:
+            raise HTTPException(status_code=400, detail="কোডের মেয়াদ শেষ হয়ে গেছে বা কোড পাঠানো হয়নি। আবার Send Code চাপুন।")
+
+        if not verify_password(entered_otp, saved_otp):
+            lock_info = register_failed_attempt(
+                OTP_ATTEMPT_TRACKER,
+                device_key,
+                "otp",
+                MAX_OTP_ATTEMPTS,
+                OTP_LOCK_SECONDS,
+                "৬ সংখ্যার OTP কোড",
+            )
+            if lock_info["locked"]:
+                cursor.execute("UPDATE owner_settings SET otp_code = '', otp_expires_at = 0 WHERE id = 1")
+                conn.commit()
+            raise HTTPException(
+                status_code=429 if lock_info["locked"] else 401,
+                detail=lock_info,
+            )
+
+        reset_attempt_tracker(OTP_ATTEMPT_TRACKER, device_key, "otp")
+        reset_attempt_tracker(PASSWORD_ATTEMPT_TRACKER, device_key, "password")
+        cursor.execute("UPDATE owner_settings SET otp_code = '', otp_expires_at = 0 WHERE id = 1")
+        conn.commit()
+        token = issue_auth_token(stored_user)
+        return {"status": "success", "message": "OTP verification successful", "token": token}
     finally:
         conn.close()
 
 
 @app.post("/owner/verify-update-credentials")
 def verify_and_update_credentials(
-    data: VerifyAndUpdateCredentialsRequest,
+    req: VerifyUpdateCredentialsRequest,
     request: Request,
-    _auth: dict = Depends(require_owner_auth),
+    current_user: str = Depends(verify_owner_token),
 ):
-    target_email = OWNER_SECURITY_EMAIL
-    code = data.otp_code.strip()
-    new_user = data.new_username.strip()
-    new_pass = data.new_password.strip()
-    device_key = get_device_lock_id(request, data.device_id)
-    otp_key = f"{target_email.lower()}:{device_key}"
+    device_key = get_device_lock_id(request, req.device_id)
+    check_attempt_lock(OTP_ATTEMPT_TRACKER, device_key, "otp", "OTP কোড ভেরিফাই")
+
+    entered_email = req.email.strip().lower()
+    entered_otp = req.otp_code.strip()
+    new_user = req.new_username.strip()
+    new_pass = req.new_password.strip()
+
+    if entered_email != OWNER_SECURITY_EMAIL:
+        raise HTTPException(status_code=403, detail="ভুল ইমেইল ঠিকানা!")
+
+    if not entered_otp.isdigit() or len(entered_otp) != 6:
+        raise HTTPException(status_code=400, detail="৬ সংখ্যার সঠিক কোড দিন।")
+
+    if len(new_user) < 2 or len(new_pass) < 4:
+        raise HTTPException(status_code=400, detail="নতুন Username কমপক্ষে ২ অক্ষর এবং Password কমপক্ষে ৪ অক্ষরের হতে হবে।")
 
     conn = get_db_connection()
     try:
         ensure_tables_and_seed(conn)
-        check_otp_device_lockout(conn, device_key)
-
-        if not code or not new_user or not new_pass:
-            raise HTTPException(status_code=400, detail="৬ সংখ্যার কোড, নতুন Username এবং Password সবগুলো পূরণ করুন।")
-
-        record = get_otp_record(conn, otp_key)
-        if not record:
-            raise HTTPException(status_code=400, detail="আগে 'Send 6-Digit Code' চেপে আপনার ইমেইলে কোড পাঠান।")
-
-        if time.time() > record["expires_at"]:
-            delete_otp_record(conn, otp_key)
-            raise HTTPException(status_code=400, detail="কোডের মেয়াদ শেষ হয়ে গেছে। আবার নতুন কোড পাঠান।")
-
-        if not hmac.compare_digest(record["code"], code):
-            handle_otp_mismatch(conn, record, device_key, otp_key)
-
-        hashed_pass = hash_password(new_pass)
         cursor = conn.cursor()
         p = ph()
+        cursor.execute("SELECT otp_code, otp_expires_at FROM owner_settings WHERE id = 1")
+        row = cursor.fetchone()
+        if not row:
+            raise HTTPException(status_code=500, detail="Owner settings not found")
+
+        saved_otp, expires_at = row[0], float(row[1] or 0)
+        if not saved_otp or time.time() > expires_at:
+            raise HTTPException(status_code=400, detail="কোডের মেয়াদ শেষ হয়ে গেছে বা কোড পাঠানো হয়নি। আবার Send 6-Digit Code চাপুন।")
+
+        if not verify_password(entered_otp, saved_otp):
+            lock_info = register_failed_attempt(
+                OTP_ATTEMPT_TRACKER,
+                device_key,
+                "otp",
+                MAX_OTP_ATTEMPTS,
+                OTP_LOCK_SECONDS,
+                "৬ সংখ্যার OTP কোড",
+            )
+            if lock_info["locked"]:
+                cursor.execute("UPDATE owner_settings SET otp_code = '', otp_expires_at = 0 WHERE id = 1")
+                conn.commit()
+            raise HTTPException(
+                status_code=429 if lock_info["locked"] else 401,
+                detail=lock_info,
+            )
+
+        reset_attempt_tracker(OTP_ATTEMPT_TRACKER, device_key, "otp")
+        hashed_new_pass = hash_password(new_pass)
         cursor.execute(
-            f"UPDATE owner_settings SET username = {p}, password = {p}, owner_email = {p} WHERE id = 1",
-            (new_user, hashed_pass, target_email),
+            f"UPDATE owner_settings SET username = {p}, password = {p}, otp_code = '', otp_expires_at = 0 WHERE id = 1",
+            (new_user, hashed_new_pass),
         )
         conn.commit()
-        delete_otp_record(conn, otp_key)
-        clear_otp_device_lockout(conn, device_key)
-        return {
-            "status": "updated",
-            "message": "✅ ভেরিফিকেশন সফল হয়েছে এবং নতুন Username ও Password নিরাপদে সেভ হয়েছে!",
-        }
+        return {"status": "success", "message": "✅ ভেরিফিকেশন সফল! নতুন Username ও Password সেভ হয়েছে।"}
     finally:
         conn.close()
 
 
 @app.get("/fishes")
-def get_fishes():
+def get_available_fishes():
     conn = get_db_connection()
     try:
         ensure_tables_and_seed(conn)
         cursor = conn.cursor()
-        cursor.execute("SELECT id, name, price, quantity, image_url, is_available FROM fishes WHERE is_available = 1 AND quantity > 0 ORDER BY id ASC")
+        cursor.execute(
+            "SELECT id, name, price, quantity, is_available, image_url FROM fishes WHERE is_available = 1 AND quantity > 0 ORDER BY id ASC"
+        )
         rows = fetch_all_dicts(cursor)
-        return {"fishes": rows}
+        for item in rows:
+            if not item.get("image_url"):
+                item["image_url"] = get_default_fish_photo(item["name"])
+        return JSONResponse(
+            content={"fishes": rows},
+            headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"},
+        )
     finally:
         conn.close()
 
 
 @app.get("/admin/fishes")
-def get_all_admin_fishes(_auth: dict = Depends(require_owner_auth)):
+def get_all_fishes(current_user: str = Depends(verify_owner_token)):
     conn = get_db_connection()
     try:
         ensure_tables_and_seed(conn)
         cursor = conn.cursor()
-        cursor.execute("SELECT id, name, price, quantity, image_url, is_available FROM fishes ORDER BY id ASC")
+        cursor.execute(
+            "SELECT id, name, price, quantity, is_available, image_url FROM fishes ORDER BY id ASC"
+        )
         rows = fetch_all_dicts(cursor)
-        return {"fishes": rows}
-    finally:
-        conn.close()
-
-
-@app.post("/admin/toggle-fish")
-def toggle_fish(data: ToggleAvailability, _auth: dict = Depends(require_owner_auth)):
-    conn = get_db_connection()
-    try:
-        ensure_tables_and_seed(conn)
-        cursor = conn.cursor()
-        p = ph()
-        cursor.execute(f"SELECT quantity FROM fishes WHERE id = {p}", (data.fish_id,))
-        row = cursor.fetchone()
-        if not row:
-            raise HTTPException(status_code=404, detail="মাছটি পাওয়া যায়নি।")
-        current_qty = row[0] or 0
-
-        if data.is_available and current_qty <= 0:
-            raise HTTPException(
-                status_code=400,
-                detail="স্টক 0 কেজি থাকায় মাছটি Available করা যাচ্ছে না। আগে স্টক বাড়ান।",
-            )
-
-        status_val = 1 if data.is_available else 0
-        cursor.execute(
-            f"UPDATE fishes SET is_available = {p} WHERE id = {p}",
-            (status_val, data.fish_id),
+        for item in rows:
+            if not item.get("image_url"):
+                item["image_url"] = get_default_fish_photo(item["name"])
+        return JSONResponse(
+            content={"fishes": rows},
+            headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"},
         )
-        conn.commit()
-        return {"status": "success", "is_available": data.is_available}
-    finally:
-        conn.close()
-
-
-@app.put("/admin/edit-fish/{fish_id}")
-def edit_fish_by_id(fish_id: int, fish: FishEditById, _auth: dict = Depends(require_owner_auth)):
-    clean_name = fish.name.strip()
-    if not clean_name:
-        raise HTTPException(status_code=400, detail="মাছের নাম দিন।")
-
-    conn = get_db_connection()
-    try:
-        ensure_tables_and_seed(conn)
-        cursor = conn.cursor()
-        p = ph()
-        auto_available = 0 if fish.quantity <= 0 else 1
-
-        if fish.image_url is not None and fish.image_url.strip():
-            safe_img = sanitize_image_url(fish.image_url)
-            cursor.execute(
-                f"UPDATE fishes SET name = {p}, price = {p}, quantity = {p}, image_url = {p}, is_available = {p} WHERE id = {p}",
-                (clean_name, fish.price, fish.quantity, safe_img, auto_available, fish_id),
-            )
-        else:
-            cursor.execute(
-                f"UPDATE fishes SET name = {p}, price = {p}, quantity = {p}, is_available = {p} WHERE id = {p}",
-                (clean_name, fish.price, fish.quantity, auto_available, fish_id),
-            )
-        if cursor.rowcount == 0:
-            raise HTTPException(status_code=404, detail="মাছটি পাওয়া যায়নি।")
-        conn.commit()
-        msg = (
-            f"{clean_name} আপডেট হয়েছে (স্টক 0 থাকায় অটোমেটিক Unavailable হয়েছে)।"
-            if auto_available == 0
-            else f"{clean_name}-এর তথ্য সফলভাবে আপডেট হয়েছে!"
-        )
-        return {"status": "updated", "message": msg}
-    finally:
-        conn.close()
-
-
-@app.post("/admin/update-fish")
-def update_fish(fish: FishUpdate, _auth: dict = Depends(require_owner_auth)):
-    conn = get_db_connection()
-    try:
-        ensure_tables_and_seed(conn)
-        cursor = conn.cursor()
-        p = ph()
-        clean_name = fish.name.strip()
-        if not clean_name:
-            raise HTTPException(status_code=400, detail="মাছের নাম দিন।")
-
-        safe_img = sanitize_image_url(fish.image_url)
-        avail_val = 0 if fish.quantity <= 0 else 1
-
-        cursor.execute(
-            f"""
-            INSERT INTO fishes (name, price, quantity, image_url, is_available)
-            VALUES ({p}, {p}, {p}, {p}, {p})
-            ON CONFLICT(name) DO UPDATE SET
-                price = EXCLUDED.price,
-                quantity = EXCLUDED.quantity,
-                image_url = EXCLUDED.image_url,
-                is_available = EXCLUDED.is_available
-            """,
-            (clean_name, fish.price, fish.quantity, safe_img, avail_val),
-        )
-
-        conn.commit()
-        return {"status": "updated", "message": f"{clean_name} যোগ/আপডেট করা হয়েছে।"}
-    except HTTPException:
-        raise
-    except Exception as e:
-        conn.rollback()
-        return JSONResponse(status_code=500, content={"detail": str(e)})
     finally:
         conn.close()
 
 
 @app.post("/order")
-def place_order(order: OrderRequest):
-    enforce_rate_limit("order_rl", max_requests=30, window_seconds=60, message="অনেকগুলো অর্ডার রিকোয়েস্ট পাঠানো হয়েছে। কিছুক্ষণ পর চেষ্টা করুন।")
+def place_order(order: OrderRequest, request: Request):
+    enforce_rate_limit(
+        "order_rl",
+        max_requests=30,
+        window_seconds=60,
+        message="অনেকগুলো অর্ডার রিকোয়েস্ট পাঠানো হয়েছে। কিছুক্ষণ পর চেষ্টা করুন।",
+    )
 
     clean_name = order.customer_name.strip()
     clean_phone = "".join(ch for ch in order.customer_phone if ch.isdigit())
@@ -1075,6 +887,7 @@ def place_order(order: OrderRequest):
         raise HTTPException(status_code=400, detail="সঠিক পরিমাণ (কেজি) দিন।")
 
     safe_source = "Keypad Call" if "call" in (order.source or "").lower() else "Smartphone App"
+    device_key = get_device_lock_id(request, order.device_id)
 
     conn = get_db_connection()
     try:
@@ -1121,8 +934,8 @@ def place_order(order: OrderRequest):
         now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         cursor.execute(
             f"""
-            INSERT INTO orders (customer_name, customer_phone, fish_name, quantity, total_price, source, created_at)
-            VALUES ({p}, {p}, {p}, {p}, {p}, {p}, {p})
+            INSERT INTO orders (customer_name, customer_phone, fish_name, quantity, total_price, source, created_at, device_key)
+            VALUES ({p}, {p}, {p}, {p}, {p}, {p}, {p}, {p})
             """,
             (
                 clean_name,
@@ -1132,6 +945,7 @@ def place_order(order: OrderRequest):
                 total_price,
                 safe_source,
                 now,
+                device_key,
             ),
         )
 
@@ -1150,45 +964,75 @@ def place_order(order: OrderRequest):
         conn.close()
 
 
-@app.get("/admin/orders")
-def get_orders(_auth: dict = Depends(require_owner_auth)):
-    conn = get_db_connection()
-    try:
-        ensure_tables_and_seed(conn)
-        cursor = conn.cursor()
-        cursor.execute("SELECT * FROM orders ORDER BY id DESC")
-        rows = fetch_all_dicts(cursor)
-        return {"orders": rows}
-    finally:
-        conn.close()
-
-
-@app.delete("/admin/orders/{order_id}")
-def delete_single_order(order_id: int, _auth: dict = Depends(require_owner_auth)):
+@app.get("/my-orders")
+def get_my_device_orders(request: Request, device_id: str = ""):
+    device_key = get_device_lock_id(request, device_id)
     conn = get_db_connection()
     try:
         ensure_tables_and_seed(conn)
         cursor = conn.cursor()
         p = ph()
-        cursor.execute(f"SELECT id FROM orders WHERE id = {p}", (order_id,))
-        row = cursor.fetchone()
-        if not row:
-            raise HTTPException(status_code=404, detail="অর্ডারটি পাওয়া যায়নি।")
+        cursor.execute(
+            f"""
+            SELECT id, customer_name, customer_phone, fish_name, quantity, total_price, source, created_at
+            FROM orders
+            WHERE device_key = {p}
+            ORDER BY id DESC
+            """,
+            (device_key,),
+        )
+        rows = fetch_all_dicts(cursor)
+        return JSONResponse(
+            content={"orders": rows},
+            headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"},
+        )
+    finally:
+        conn.close()
 
+
+@app.get("/admin/orders")
+def get_orders(current_user: str = Depends(verify_owner_token)):
+    conn = get_db_connection()
+    try:
+        ensure_tables_and_seed(conn)
+        cursor = conn.cursor()
+        cursor.execute(
+            "SELECT id, customer_name, customer_phone, fish_name, quantity, total_price, source, created_at FROM orders ORDER BY id DESC"
+        )
+        rows = fetch_all_dicts(cursor)
+        return JSONResponse(
+            content={"orders": rows},
+            headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"},
+        )
+    finally:
+        conn.close()
+
+
+@app.delete("/admin/orders/{order_id}")
+def delete_single_order(order_id: int, current_user: str = Depends(verify_owner_token)):
+    conn = get_db_connection()
+    try:
+        ensure_tables_and_seed(conn)
+        cursor = conn.cursor()
+        p = ph()
         cursor.execute(f"DELETE FROM orders WHERE id = {p}", (order_id,))
+        deleted_count = cursor.rowcount
         conn.commit()
-        return {
-            "status": "deleted",
-            "deleted_count": 1,
-            "message": f"অর্ডার #{order_id} ডিলিট করা হয়েছে।",
-        }
+        if deleted_count == 0:
+            raise HTTPException(status_code=404, detail="অর্ডারটি খুঁজে পাওয়া যায়নি।")
+        return {"status": "success", "message": f"✅ অর্ডার #{order_id} সফলভাবে ডিলিট করা হয়েছে।"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        conn.rollback()
+        raise HTTPException(status_code=500, detail=f"ডিলিট এরর: {str(e)}")
     finally:
         conn.close()
 
 
 @app.post("/admin/orders/bulk-delete")
-def bulk_delete_orders(payload: BulkDeleteOrdersRequest, _auth: dict = Depends(require_owner_auth)):
-    clean_ids = [int(oid) for oid in (payload.order_ids or []) if int(oid) > 0]
+def bulk_delete_orders(req: BulkDeleteOrdersRequest, current_user: str = Depends(verify_owner_token)):
+    clean_ids = sorted(set(int(oid) for oid in req.order_ids if isinstance(oid, int) and oid > 0))
     if not clean_ids:
         raise HTTPException(status_code=400, detail="ডিলিট করার জন্য অন্তত একটি অর্ডার সিলেক্ট করুন।")
 
@@ -1199,12 +1043,101 @@ def bulk_delete_orders(payload: BulkDeleteOrdersRequest, _auth: dict = Depends(r
         p = ph()
         placeholders = ", ".join([p] * len(clean_ids))
         cursor.execute(f"DELETE FROM orders WHERE id IN ({placeholders})", tuple(clean_ids))
-        deleted_rows = cursor.rowcount
+        deleted_count = cursor.rowcount
         conn.commit()
-        return {
-            "status": "deleted",
-            "deleted_count": deleted_rows if deleted_rows is not None and deleted_rows >= 0 else len(clean_ids),
-            "message": "নির্বাচিত অর্ডারগুলো ডিলিট করা হয়েছে।",
-        }
+        return {"status": "success", "message": f"✅ মোট {deleted_count}টি অর্ডার ডিলিট করা হয়েছে।", "deleted_count": deleted_count}
+    except Exception as e:
+        conn.rollback()
+        raise HTTPException(status_code=500, detail=f"ডিলিট এরর: {str(e)}")
+    finally:
+        conn.close()
+
+
+@app.post("/admin/update-fish")
+def update_fish(fish: FishUpdateRequest, current_user: str = Depends(verify_owner_token)):
+    conn = get_db_connection()
+    try:
+        ensure_tables_and_seed(conn)
+        cursor = conn.cursor()
+        p = ph()
+        clean_name = fish.name.strip()
+        avail = 1 if fish.quantity > 0 else 0
+        final_img = fish.image_url.strip() if fish.image_url and fish.image_url.strip() else get_default_fish_photo(clean_name)
+
+        cursor.execute(f"SELECT id FROM fishes WHERE LOWER(name) = LOWER({p})", (clean_name,))
+        existing = cursor.fetchone()
+        if existing:
+            cursor.execute(
+                f"UPDATE fishes SET name = {p}, price = {p}, quantity = {p}, is_available = {p}, image_url = {p} WHERE id = {p}",
+                (clean_name, fish.price, fish.quantity, avail, final_img, existing[0]),
+            )
+        else:
+            cursor.execute(
+                f"INSERT INTO fishes (name, price, quantity, is_available, image_url) VALUES ({p}, {p}, {p}, {p}, {p})",
+                (clean_name, fish.price, fish.quantity, avail, final_img),
+            )
+        conn.commit()
+        return {"status": "success", "message": f"{clean_name} সফলভাবে যোগ/আপডেট হয়েছে।"}
+    except Exception as e:
+        conn.rollback()
+        raise HTTPException(status_code=500, detail=f"ডাটাবেস এরর: {str(e)}")
+    finally:
+        conn.close()
+
+
+@app.put("/admin/edit-fish/{fish_id}")
+def edit_fish(fish_id: int, fish: FishEditRequest, current_user: str = Depends(verify_owner_token)):
+    conn = get_db_connection()
+    try:
+        ensure_tables_and_seed(conn)
+        cursor = conn.cursor()
+        p = ph()
+        clean_name = fish.name.strip()
+        avail = 1 if fish.quantity > 0 else 0
+
+        if fish.image_url is not None and fish.image_url.strip() != "":
+            cursor.execute(
+                f"UPDATE fishes SET name = {p}, price = {p}, quantity = {p}, is_available = {p}, image_url = {p} WHERE id = {p}",
+                (clean_name, fish.price, fish.quantity, avail, fish.image_url.strip(), fish_id),
+            )
+        else:
+            cursor.execute(
+                f"UPDATE fishes SET name = {p}, price = {p}, quantity = {p}, is_available = {p} WHERE id = {p}",
+                (clean_name, fish.price, fish.quantity, avail, fish_id),
+            )
+        conn.commit()
+        return {"status": "success", "message": f"{clean_name} আপডেট হয়েছে।"}
+    except Exception as e:
+        conn.rollback()
+        raise HTTPException(status_code=500, detail=f"ডাটাবেস এরর: {str(e)}")
+    finally:
+        conn.close()
+
+
+@app.post("/admin/toggle-fish")
+def toggle_fish(req: FishToggleRequest, current_user: str = Depends(verify_owner_token)):
+    conn = get_db_connection()
+    try:
+        ensure_tables_and_seed(conn)
+        cursor = conn.cursor()
+        p = ph()
+        cursor.execute(f"SELECT quantity FROM fishes WHERE id = {p}", (req.fish_id,))
+        row = cursor.fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Fish not found")
+
+        current_qty = row[0] or 0
+        if req.is_available and current_qty <= 0:
+            raise HTTPException(status_code=400, detail="স্টক ০ কেজি! Available করতে আগে স্টক বাড়ান।")
+
+        new_status = 1 if req.is_available else 0
+        cursor.execute(f"UPDATE fishes SET is_available = {p} WHERE id = {p}", (new_status, req.fish_id))
+        conn.commit()
+        return {"status": "success", "is_available": new_status}
+    except HTTPException:
+        raise
+    except Exception as e:
+        conn.rollback()
+        raise HTTPException(status_code=500, detail=f"ডাটাবেস এরর: {str(e)}")
     finally:
         conn.close()
