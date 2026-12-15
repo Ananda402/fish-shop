@@ -159,14 +159,7 @@ def ensure_tables_and_seed(conn):
 
 @app.on_event("startup")
 def on_startup_init_db():
-    try:
-        conn = get_db_connection()
-        try:
-            ensure_tables_and_seed(conn)
-        finally:
-            conn.close()
-    except Exception as e:
-        print("Startup DB warning (non-blocking):", e)
+    pass
 
 
 class OrderRequest(BaseModel):
