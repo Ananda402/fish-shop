@@ -97,35 +97,6 @@
             min-width: 0;
         }
 
-        .fish-login-trigger {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 38px;
-            height: 38px;
-            border-radius: 11px;
-            border: 1px solid rgba(56, 189, 248, 0.25);
-            background: rgba(14, 165, 233, 0.12);
-            font-size: 21px;
-            line-height: 1;
-            cursor: pointer;
-            flex-shrink: 0;
-            padding: 0;
-            transition: transform 0.18s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-            -webkit-tap-highlight-color: transparent;
-        }
-
-        .fish-login-trigger:hover {
-            transform: scale(1.06);
-            background: rgba(14, 165, 233, 0.22);
-            border-color: rgba(56, 189, 248, 0.55);
-            box-shadow: 0 0 16px rgba(56, 189, 248, 0.25);
-        }
-
-        .fish-login-trigger:active {
-            transform: scale(0.95);
-        }
-
         .three-dot-btn {
             display: none;
             align-items: center;
@@ -166,42 +137,28 @@
             flex-shrink: 0;
         }
 
-        .corner-order-btn {
+        .corner-login-btn {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 6px;
-            background: linear-gradient(135deg, rgba(14, 165, 233, 0.22) 0%, rgba(79, 70, 229, 0.28) 100%);
-            color: #e0f2fe;
-            border: 1px solid rgba(56, 189, 248, 0.36);
+            gap: 5px;
+            background: linear-gradient(135deg, #0284c7 0%, #4f46e5 100%);
+            color: #ffffff;
+            border: 1px solid rgba(125, 211, 252, 0.28);
             font-size: 13px;
-            font-weight: 700;
-            padding: 8px 13px;
+            font-weight: bold;
+            padding: 8px 12px;
             min-height: 38px;
             border-radius: 10px;
             cursor: pointer;
             white-space: nowrap;
-            transition: transform 0.18s ease, box-shadow 0.22s ease, border-color 0.22s ease, background 0.22s ease;
+            transition: transform 0.18s ease, box-shadow 0.25s ease;
             -webkit-tap-highlight-color: transparent;
         }
 
-        .corner-order-btn:hover,
-        .corner-order-btn.active-tab {
+        .corner-login-btn:hover {
             transform: translateY(-1px);
-            background: linear-gradient(135deg, #0284c7 0%, #4f46e5 100%);
-            color: #ffffff;
-            border-color: rgba(125, 211, 252, 0.5);
-            box-shadow: 0 8px 20px rgba(56, 189, 248, 0.26);
-        }
-
-        .order-count-pill {
-            background: rgba(2, 6, 23, 0.55);
-            color: #7dd3fc;
-            border: 1px solid rgba(125, 211, 252, 0.3);
-            padding: 1px 7px;
-            border-radius: 999px;
-            font-size: 12px;
-            font-weight: 700;
+            box-shadow: 0 8px 20px rgba(56, 189, 248, 0.28);
         }
 
         .corner-back-btn {
@@ -213,7 +170,7 @@
             color: #ffffff;
             border: none;
             font-size: 13px;
-            font-weight: 700;
+            font-weight: bold;
             padding: 8px 12px;
             min-height: 38px;
             border-radius: 10px;
@@ -232,123 +189,6 @@
 
         .customer-view.hidden {
             display: none;
-        }
-
-        .my-orders-panel {
-            display: none;
-            margin-top: 6px;
-        }
-
-        .my-orders-panel.show {
-            display: block;
-        }
-
-        .my-orders-topbar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 10px;
-            flex-wrap: wrap;
-            margin-bottom: 14px;
-            padding: 14px 16px;
-            border-radius: 14px;
-            background: rgba(2, 6, 23, 0.68);
-            border: 1px solid rgba(148, 163, 184, 0.18);
-        }
-
-        .my-orders-summary {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 10px;
-            margin-bottom: 14px;
-        }
-
-        @media (min-width: 640px) {
-            .my-orders-summary {
-                grid-template-columns: repeat(3, 1fr);
-            }
-        }
-
-        .summary-stat-card {
-            background: rgba(2, 6, 23, 0.72);
-            border: 1px solid rgba(148, 163, 184, 0.16);
-            border-radius: 12px;
-            padding: 12px 14px;
-        }
-
-        .summary-stat-label {
-            font-size: 12px;
-            color: #94a3b8;
-            font-weight: 600;
-        }
-
-        .summary-stat-value {
-            font-size: 18px;
-            color: #38bdf8;
-            font-weight: 700;
-            margin-top: 3px;
-        }
-
-        .customer-order-card {
-            background: rgba(2, 6, 23, 0.74);
-            border: 1px solid rgba(148, 163, 184, 0.18);
-            border-radius: 14px;
-            padding: 14px 16px;
-            margin-bottom: 12px;
-            transition: border-color 0.2s ease, transform 0.2s ease;
-        }
-
-        .customer-order-card:hover {
-            border-color: rgba(56, 189, 248, 0.4);
-            transform: translateY(-1px);
-        }
-
-        .customer-order-top {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 8px;
-            flex-wrap: wrap;
-            padding-bottom: 10px;
-            margin-bottom: 10px;
-            border-bottom: 1px solid rgba(148, 163, 184, 0.12);
-        }
-
-        .customer-order-id {
-            font-weight: 700;
-            font-size: 15px;
-            color: #f8fafc;
-        }
-
-        .customer-order-total {
-            font-weight: 700;
-            font-size: 16px;
-            color: #4ade80;
-        }
-
-        .customer-order-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 8px 14px;
-            font-size: 14px;
-        }
-
-        @media (min-width: 640px) {
-            .customer-order-grid {
-                grid-template-columns: repeat(4, 1fr);
-            }
-        }
-
-        .order-detail-item span {
-            display: block;
-            font-size: 12px;
-            color: #94a3b8;
-            margin-bottom: 2px;
-        }
-
-        .order-detail-item strong {
-            color: #f1f5f9;
-            font-weight: 700;
         }
 
         h2 {
@@ -376,7 +216,7 @@
             h1 {
                 font-size: 25px;
             }
-            .corner-order-btn, .corner-back-btn {
+            .corner-login-btn, .corner-back-btn {
                 font-size: 14px;
                 padding: 8px 14px;
             }
@@ -1201,8 +1041,8 @@
             accent-color: #22c55e;
         }
 
-        .badge-call { background: #d97706; color: white; padding: 4px 8px; border-radius: 6px; font-size: 12px; display: inline-block; font-weight: 700; }
-        .badge-app { background: #0284c7; color: white; padding: 4px 8px; border-radius: 6px; font-size: 12px; display: inline-block; font-weight: 700; }
+        .badge-call { background: #d97706; color: white; padding: 4px 8px; border-radius: 6px; font-size: 12px; display: inline-block; }
+        .badge-app { background: #0284c7; color: white; padding: 4px 8px; border-radius: 6px; font-size: 12px; display: inline-block; }
 
         table {
             width: 100%;
@@ -1271,81 +1111,45 @@
 <div class="container" id="main-container">
     <div class="top-header">
         <div class="header-left">
-            <button type="button" class="fish-login-trigger" id="fish-login-trigger" title="Owner Login" aria-label="Owner Login" onclick="openOwnerLoginModal()">🐟</button>
             <button type="button" class="three-dot-btn" id="owner-menu-btn" aria-label="Menu" onclick="openSideMenu()">⋮</button>
-            <h1 id="main-page-title">Ananda Fish Shop</h1>
+            <h1 id="main-page-title">🐟 Ananda Fish Shop</h1>
         </div>
         <div class="header-actions">
-            <button type="button" class="corner-order-btn" id="corner-orders-btn" onclick="toggleCustomerOrdersView()">
-                <span>📦 Orders</span>
-                <span class="order-count-pill" id="my-order-count-badge">0</span>
-            </button>
+            <button type="button" class="corner-login-btn" id="corner-login-btn" onclick="openOwnerLoginModal()">🔑 Login</button>
             <button type="button" class="corner-back-btn" id="corner-back-btn" style="display:none;" onclick="backToCustomerPage()">🛒 Customer</button>
         </div>
     </div>
 
     <div class="customer-view" id="customer-view">
-        <div id="customer-shop-section">
-            <h2>আজকের উপলব্ধ মাছের তালিকা</h2>
-            <div class="fish-grid" id="fish-list"></div>
+        <h2>আজকের উপলব্ধ মাছের তালিকা</h2>
+        <div class="fish-grid" id="fish-list"></div>
 
-            <h2 id="order-section-title">অর্ডার করুন</h2>
-            <div class="order-box">
-                <div class="form-grid">
-                    <div>
-                        <label for="customer-name">আপনার নাম</label>
-                        <input type="text" id="customer-name" placeholder="নাম লিখুন">
-                    </div>
-                    <div>
-                        <label for="customer-phone">মোবাইল নম্বর</label>
-                        <input type="tel" id="customer-phone" maxlength="10" inputmode="numeric" placeholder="১০ সংখ্যার নম্বর" oninput="this.value = this.value.replace(/\D/g, '').slice(0, 10)">
-                    </div>
-                </div>
-
-                <div class="multi-fish-section">
-                    <div class="multi-fish-header">
-                        <label style="margin:0;">মাছ ও পরিমাণ (কেজি) নির্বাচন করুন (একাধিক মাছ নিতে পারেন)</label>
-                        <button type="button" class="clear-qty-btn" onclick="resetAllSelectedQuantities()">সব 0 করুন</button>
-                    </div>
-                    <div class="multi-fish-list" id="multi-fish-list"></div>
-                </div>
-
-                <div class="estimate-box" id="estimate-box">
-                    আনুমানিক মোট দাম: ₹0
-                </div>
-                <button class="submit-btn" id="order-btn" type="button" onclick="submitOrder()">অর্ডার কনফার্ম করুন</button>
-                <div class="result-msg" id="order-result"></div>
-            </div>
-        </div>
-
-        <div class="my-orders-panel" id="my-orders-panel">
-            <div class="my-orders-topbar">
+        <h2 id="order-section-title">অর্ডার করুন</h2>
+        <div class="order-box">
+            <div class="form-grid">
                 <div>
-                    <h2 style="margin:0; border:none; padding:0;">📦 আপনার অর্ডারসমূহ (এই ডিভাইস)</h2>
-                    <div class="hint" style="margin:4px 0 0;">এই ডিভাইস থেকে করা আপনার সব অর্ডারের সম্পূর্ণ বিবরণ নিচে দেখানো হয়েছে।</div>
+                    <label for="customer-name">আপনার নাম</label>
+                    <input type="text" id="customer-name" placeholder="নাম লিখুন">
                 </div>
-                <div style="display:flex; gap:8px; align-items:center;">
-                    <button type="button" class="action-btn" style="margin:0; min-height:38px; padding:6px 12px; font-size:13px; background:linear-gradient(135deg,#0284c7,#2563eb);" onclick="loadMyDeviceOrders()">🔄 রিফ্রেশ</button>
-                    <button type="button" class="corner-back-btn" onclick="toggleCustomerOrdersView(false)">← মাছের তালিকা</button>
-                </div>
-            </div>
-
-            <div class="my-orders-summary">
-                <div class="summary-stat-card">
-                    <div class="summary-stat-label">মোট অর্ডার</div>
-                    <div class="summary-stat-value" id="my-orders-total-count">0</div>
-                </div>
-                <div class="summary-stat-card">
-                    <div class="summary-stat-label">মোট মাছের পরিমাণ</div>
-                    <div class="summary-stat-value" id="my-orders-total-qty">0 কেজি</div>
-                </div>
-                <div class="summary-stat-card" style="grid-column: span 2 / span 2;">
-                    <div class="summary-stat-label">মোট খরচের হিসাব</div>
-                    <div class="summary-stat-value" id="my-orders-total-amount" style="color:#4ade80;">₹0</div>
+                <div>
+                    <label for="customer-phone">মোবাইল নম্বর</label>
+                    <input type="tel" id="customer-phone" maxlength="10" inputmode="numeric" placeholder="১০ সংখ্যার নম্বর" oninput="this.value = this.value.replace(/\D/g, '').slice(0, 10)">
                 </div>
             </div>
 
-            <div id="my-orders-cards-container"></div>
+            <div class="multi-fish-section">
+                <div class="multi-fish-header">
+                    <label style="margin:0;">মাছ ও পরিমাণ (কেজি) নির্বাচন করুন (একাধিক মাছ নিতে পারেন)</label>
+                    <button type="button" class="clear-qty-btn" onclick="resetAllSelectedQuantities()">সব 0 করুন</button>
+                </div>
+                <div class="multi-fish-list" id="multi-fish-list"></div>
+            </div>
+
+            <div class="estimate-box" id="estimate-box">
+                আনুমানিক মোট দাম: ₹0
+            </div>
+            <button class="submit-btn" id="order-btn" type="button" onclick="submitOrder()">অর্ডার কনফার্ম করুন</button>
+            <div class="result-msg" id="order-result"></div>
         </div>
     </div>
 
@@ -1551,7 +1355,6 @@
     let savedScrollY = 0;
     let pwLockTimer = null;
     let otpLockTimer = null;
-    let showingCustomerOrders = false;
 
     function getDeviceId() {
         let devId = localStorage.getItem(DEVICE_ID_KEY);
@@ -1896,7 +1699,7 @@
             if (subview === "settings") return "#owner-settings";
             return "#owner-dashboard";
         }
-        return showingCustomerOrders ? "#my-orders" : "#customer";
+        return "#customer";
     }
 
     function navigateToAppRoute(mode, subview = "dashboard", historyAction = "push") {
@@ -1910,18 +1713,13 @@
 
         const stateObj = {
             appView: effectiveMode,
-            ownerSubview: effectiveSubview,
-            myOrders: effectiveMode === "customer" && showingCustomerOrders
+            ownerSubview: effectiveSubview
         };
         const targetHash = getHashForState(effectiveMode, effectiveSubview);
 
         if (historyAction === "push") {
             const currentState = history.state || {};
-            if (
-                currentState.appView !== effectiveMode ||
-                currentState.ownerSubview !== effectiveSubview ||
-                Boolean(currentState.myOrders) !== Boolean(stateObj.myOrders)
-            ) {
+            if (currentState.appView !== effectiveMode || currentState.ownerSubview !== effectiveSubview) {
                 history.pushState(stateObj, "", targetHash);
             }
         } else if (historyAction === "replace") {
@@ -1953,122 +1751,15 @@
         const isLoggedIn = isOwnerAuthenticated();
 
         if (state && state.appView === "owner" && isLoggedIn) {
-            showingCustomerOrders = false;
             sessionStorage.setItem(VIEW_KEY, "owner");
             sessionStorage.setItem(OWNER_SUBVIEW_KEY, state.ownerSubview || "dashboard");
             renderPageMode("owner", state.ownerSubview || "dashboard");
         } else {
-            showingCustomerOrders = Boolean(state && state.myOrders);
             sessionStorage.setItem(VIEW_KEY, "customer");
             sessionStorage.setItem(OWNER_SUBVIEW_KEY, "dashboard");
             renderPageMode("customer", "dashboard");
         }
     });
-
-    function toggleCustomerOrdersView(forceState = null) {
-        const nextState = typeof forceState === "boolean" ? forceState : !showingCustomerOrders;
-        showingCustomerOrders = nextState;
-        applyCustomerSubView();
-        if (showingCustomerOrders) {
-            loadMyDeviceOrders();
-        } else {
-            loadFishes(true);
-        }
-        window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-
-    function applyCustomerSubView() {
-        const shopSection = document.getElementById("customer-shop-section");
-        const myOrdersPanel = document.getElementById("my-orders-panel");
-        const ordersBtn = document.getElementById("corner-orders-btn");
-
-        if (showingCustomerOrders) {
-            if (shopSection) shopSection.style.display = "none";
-            if (myOrdersPanel) myOrdersPanel.classList.add("show");
-            if (ordersBtn) ordersBtn.classList.add("active-tab");
-        } else {
-            if (shopSection) shopSection.style.display = "block";
-            if (myOrdersPanel) myOrdersPanel.classList.remove("show");
-            if (ordersBtn) ordersBtn.classList.remove("active-tab");
-        }
-    }
-
-    async function loadMyDeviceOrders() {
-        const container = document.getElementById("my-orders-cards-container");
-        const countBadge = document.getElementById("my-order-count-badge");
-        const totalCountEl = document.getElementById("my-orders-total-count");
-        const totalQtyEl = document.getElementById("my-orders-total-qty");
-        const totalAmtEl = document.getElementById("my-orders-total-amount");
-
-        try {
-            const res = await fetch(`${API_URL}/my-orders?device_id=${encodeURIComponent(getDeviceId())}&t=${Date.now()}`, {
-                cache: "no-store"
-            });
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            const data = await res.json();
-            const orders = data.orders || [];
-
-            const orderCount = orders.length;
-            const totalQty = orders.reduce((acc, item) => acc + (parseFloat(item.quantity) || 0), 0);
-            const totalAmt = orders.reduce((acc, item) => acc + (parseFloat(item.total_price) || 0), 0);
-
-            if (countBadge) countBadge.textContent = String(orderCount);
-            if (totalCountEl) totalCountEl.textContent = `${orderCount} টি`;
-            if (totalQtyEl) totalQtyEl.textContent = `${totalQty.toFixed(2).replace(/\.00$/, "")} কেজি`;
-            if (totalAmtEl) totalAmtEl.textContent = `₹${totalAmt.toFixed(2).replace(/\.00$/, "")}`;
-
-            if (!container) return;
-
-            if (orders.length === 0) {
-                container.innerHTML = `
-                    <div class="empty-msg">
-                        এই ডিভাইস থেকে এখনো কোনো অর্ডার করা হয়নি। মাছের তালিকা থেকে পছন্দের মাছ অর্ডার করলে এখানে সব বিস্তারিত দেখতে পাবেন।
-                    </div>
-                `;
-                return;
-            }
-
-            container.innerHTML = orders.map(o => {
-                const qtyVal = parseFloat(o.quantity) || 0;
-                const totalVal = parseFloat(o.total_price) || 0;
-                const unitRate = qtyVal > 0 ? (totalVal / qtyVal).toFixed(2).replace(/\.00$/, "") : "0";
-                const badge = o.source && o.source.includes("Call")
-                    ? `<span class="badge-call">📞 ${o.source}</span>`
-                    : `<span class="badge-app">📱 ${o.source || "Smartphone App"}</span>`;
-
-                return `
-                    <div class="customer-order-card">
-                        <div class="customer-order-top">
-                            <div class="customer-order-id">অর্ডার #${o.id} • ${o.fish_name}</div>
-                            <div class="customer-order-total">মোট: ₹${totalVal.toFixed(2).replace(/\.00$/, "")}</div>
-                        </div>
-                        <div class="customer-order-grid">
-                            <div class="order-detail-item">
-                                <span>পরিমাণ ও রেট</span>
-                                <strong>${qtyVal} কেজি (₹${unitRate}/কেজি)</strong>
-                            </div>
-                            <div class="order-detail-item">
-                                <span>কাস্টমার ও নম্বর</span>
-                                <strong>${o.customer_name} • ${o.customer_phone}</strong>
-                            </div>
-                            <div class="order-detail-item">
-                                <span>অর্ডারের মাধ্যম</span>
-                                <strong>${badge}</strong>
-                            </div>
-                            <div class="order-detail-item">
-                                <span>অর্ডারের সময়</span>
-                                <strong>${o.created_at}</strong>
-                            </div>
-                        </div>
-                    </div>
-                `;
-            }).join("");
-        } catch (err) {
-            if (container) {
-                container.innerHTML = `<div class="empty-msg" style="color:#f87171;">❌ অর্ডার তালিকা লোড করা যায়নি: ${err.message}</div>`;
-            }
-        }
-    }
 
     function openSideMenu() {
         lockPageScroll(true);
@@ -2125,11 +1816,11 @@
         if (subview === "add-fish") {
             addFishView.classList.add("show");
             addFishBtn.classList.add("active");
-            pageTitle.textContent = "Add New Fish";
+            pageTitle.textContent = "➕ Add New Fish";
         } else if (subview === "orders") {
             ordersView.classList.add("show");
             ordersBtn.classList.add("active");
-            pageTitle.textContent = "Orders";
+            pageTitle.textContent = "📦 Orders";
             loadOrders();
         } else if (subview === "settings") {
             document.getElementById("setting-otp").value = "";
@@ -2138,7 +1829,7 @@
             document.getElementById("settings-msg").textContent = "";
             settingsView.classList.add("show");
             setBtn.classList.add("active");
-            pageTitle.textContent = "Owner Settings";
+            pageTitle.textContent = "⚙️ Owner Settings";
             await loadOwnerSettingsData();
             await syncLockStatusFromServer();
         } else {
@@ -2281,7 +1972,6 @@
             if (data.token) setAuthToken(data.token);
             setOtpFormsLocked(false);
             setPasswordFormLocked(false);
-            showingCustomerOrders = false;
             document.getElementById("forgot-otp-input").value = "";
             resetPasswordField("owner-password-input", "toggle-login-password-btn");
             document.getElementById("owner-login-modal").classList.remove("show");
@@ -2356,11 +2046,6 @@
     }
 
     async function openOwnerLoginModal() {
-        if (isOwnerAuthenticated()) {
-            navigateToAppRoute("owner", "dashboard", "push");
-            return;
-        }
-
         applyMaskedEmailDisplays();
         document.getElementById("login-error").textContent = "";
         document.getElementById("login-status-msg").textContent = "";
@@ -2435,7 +2120,6 @@
             }
             if (data.token) setAuthToken(data.token);
             setPasswordFormLocked(false);
-            showingCustomerOrders = false;
             resetPasswordField("owner-password-input", "toggle-login-password-btn");
             document.getElementById("owner-login-modal").classList.remove("show");
 
@@ -2456,7 +2140,6 @@
         document.getElementById("side-menu-backdrop").classList.remove("show");
         document.getElementById("side-menu-drawer").classList.remove("open");
         isSideMenuPushed = false;
-        showingCustomerOrders = false;
         navigateToAppRoute("customer", "dashboard", "push");
     }
 
@@ -2464,7 +2147,6 @@
         document.getElementById("side-menu-backdrop").classList.remove("show");
         document.getElementById("side-menu-drawer").classList.remove("open");
         isSideMenuPushed = false;
-        showingCustomerOrders = false;
         setAuthToken("");
         navigateToAppRoute("customer", "dashboard", "replace");
     }
@@ -2476,32 +2158,27 @@
 
         const customerView = document.getElementById("customer-view");
         const ownerPage = document.getElementById("owner-page");
-        const fishTrigger = document.getElementById("fish-login-trigger");
         const menuBtn = document.getElementById("owner-menu-btn");
-        const ordersBtn = document.getElementById("corner-orders-btn");
+        const loginBtn = document.getElementById("corner-login-btn");
         const backBtn = document.getElementById("corner-back-btn");
         const pageTitle = document.getElementById("main-page-title");
 
         if (showOwnerOnly) {
             customerView.classList.add("hidden");
             ownerPage.classList.add("show");
-            if (fishTrigger) fishTrigger.style.display = "none";
             menuBtn.style.display = "inline-flex";
-            if (ordersBtn) ordersBtn.style.display = "none";
+            loginBtn.style.display = "none";
             backBtn.style.display = "inline-flex";
             applyOwnerSubView(subview);
             window.scrollTo({ top: 0, behavior: "smooth" });
         } else {
             customerView.classList.remove("hidden");
             ownerPage.classList.remove("show");
-            if (fishTrigger) fishTrigger.style.display = "inline-flex";
             menuBtn.style.display = "none";
-            if (ordersBtn) ordersBtn.style.display = "inline-flex";
+            loginBtn.style.display = "inline-flex";
             backBtn.style.display = "none";
-            pageTitle.textContent = "Ananda Fish Shop";
-            applyCustomerSubView();
+            pageTitle.textContent = "🐟 Ananda Fish Shop";
             loadFishes(true);
-            loadMyDeviceOrders();
             window.scrollTo({ top: 0, behavior: "smooth" });
         }
     }
@@ -2752,8 +2429,7 @@
                         customer_phone: phone,
                         fish_name: item.fish_name,
                         quantity: item.quantity,
-                        source: "Smartphone App",
-                        device_id: getDeviceId()
+                        source: "Smartphone App"
                     })
                 });
                 const data = await res.json();
@@ -2771,7 +2447,6 @@
             selectedQuantities = {};
             focusedFishId = null;
             await loadFishes(true);
-            await loadMyDeviceOrders();
         } catch (err) {
             resultEl.style.color = "#f87171";
             resultEl.textContent = "❌ সার্ভারের সাথে কানেক্ট করা যাচ্ছে না।";
@@ -3123,7 +2798,7 @@
         const savedView = sessionStorage.getItem(VIEW_KEY) || "customer";
         const savedSubview = sessionStorage.getItem(OWNER_SUBVIEW_KEY) || "dashboard";
 
-        history.replaceState({ appView: "customer", ownerSubview: "dashboard", myOrders: false }, "", "#customer");
+        history.replaceState({ appView: "customer", ownerSubview: "dashboard" }, "", "#customer");
 
         if (isLoggedIn && savedView === "owner") {
             history.pushState({ appView: "owner", ownerSubview: "dashboard" }, "", "#owner-dashboard");
@@ -3139,14 +2814,12 @@
     setInterval(() => {
         if (!isOwnerAuthenticated() || sessionStorage.getItem(VIEW_KEY) !== "owner") {
             loadFishes(false);
-            loadMyDeviceOrders();
         }
     }, 5000);
 
     document.addEventListener("visibilitychange", () => {
         if (!document.hidden && (!isOwnerAuthenticated() || sessionStorage.getItem(VIEW_KEY) !== "owner")) {
             loadFishes(true);
-            loadMyDeviceOrders();
         }
     });
 </script>
