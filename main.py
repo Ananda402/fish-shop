@@ -44,10 +44,10 @@ SMTP_APP_PASSWORD = os.getenv("SMTP_APP_PASSWORD", "").replace(" ", "").strip()
 AUTH_SECRET_KEY = os.getenv("AUTH_SECRET_KEY", "").strip() or os.urandom(32).hex()
 TOKEN_TTL_SECONDS = 60 * 60 * 12  # ১২ ঘণ্টা
 
-# সিকিউরিটি সীমা
-MAX_PASSWORD_WRONG_ATTEMPTS = 3        # ৩ বার ভুল করলেই সাথে সাথে লক হবে
+# সিকিউরিটি সীমা (শুধুমাত্র সংশ্লিষ্ট ডিভাইসের জন্য)
+MAX_PASSWORD_WRONG_ATTEMPTS = 3        # ৩ বার ভুল করলেই ওই ডিভাইস লক হবে
 PASSWORD_LOCKOUT_SECONDS = 600          # ১০ মিনিট লক
-MAX_OTP_WRONG_ATTEMPTS = 2            # ২ বার ভুল OTP দিলেই ইমেইল OTP সেন্ড ও এন্ট্রি লক হবে
+MAX_OTP_WRONG_ATTEMPTS = 2            # ২ বার ভুল OTP দিলেই ওই ডিভাইস লক হবে
 OTP_SEND_BLOCK_SECONDS = 900            # ১৫ মিনিট বন্ধ
 
 DEFAULT_IMAGE = "https://commons.wikimedia.org/wiki/Special:FilePath/Labeo_rohita.JPG?width=250"
@@ -68,7 +68,13 @@ PASSWORD_FAIL_STORE = {}
 OTP_SEND_BLOCK_STORE = {}
 
 
-def get_client_fingerprint(request: Optional[Request], device_id: Optional[str] = None) -> str:
+def get_device_lock_id(request: Optional[Request], device_id: Optional[str] = None) -> str:
+    """শুধুমাত্র ওই নির্দিষ্ট ডিভাইসের ইউনিক আইডি তৈরি করে (অন্য ডিভাইসে কোনো প্রভাব পড়বে না)।"""
+    clean_dev = (device_id or "").strip()[:80]
+    if clean_dev:
+        return hashlib.sha256(f"device:{clean_dev}".encode("utf-8")).hexdigest()[:24]
+
+    # যদি কোনো কারণে device_id না আসে, তবে fallback হিসেবে IP + User-Agent
     ip = "unknown"
     ua = "unknown"
     if request is not None:
@@ -78,9 +84,7 @@ def get_client_fingerprint(request: Optional[Request], device_id: Optional[str] 
         elif request.client and request.client.host:
             ip = request.client.host
         ua = request.headers.get("user-agent", "unknown")[:120]
-    clean_dev = (device_id or "").strip()[:80]
-    raw = f"{ip}|{ua}|{clean_dev}"
-    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
+    return hashlib.sha256(f"fallback:{ip}|{ua}".encode("utf-8")).hexdigest()[:24]
 
 
 def hash_password(plain_password: str) -> str:
@@ -160,89 +164,78 @@ def format_remaining_time(seconds: int) -> str:
     return f"{secs} সেকেন্ড"
 
 
-def get_password_lock_remaining(keys: List[str]) -> int:
+def get_password_lock_remaining(device_key: str) -> int:
     now = time.time()
-    max_rem = 0
-    for key in keys:
-        rec = PASSWORD_FAIL_STORE.get(key)
-        if not rec:
-            continue
-        locked_until = rec.get("locked_until", 0)
-        if locked_until > now:
-            max_rem = max(max_rem, int(locked_until - now))
-        elif locked_until > 0:
-            PASSWORD_FAIL_STORE.pop(key, None)
-    return max_rem
+    rec = PASSWORD_FAIL_STORE.get(device_key)
+    if not rec:
+        return 0
+    locked_until = rec.get("locked_until", 0)
+    if locked_until > now:
+        return int(locked_until - now)
+    if locked_until > 0:
+        PASSWORD_FAIL_STORE.pop(device_key, None)
+    return 0
 
 
-def check_password_lockout(keys: List[str]):
-    rem = get_password_lock_remaining(keys)
+def check_password_lockout(device_key: str):
+    rem = get_password_lock_remaining(device_key)
     if rem > 0:
         rem_text = format_remaining_time(rem)
         raise HTTPException(
             status_code=429,
             detail={
-                "message": f"৩ বার ভুল Username/Password দেওয়া হয়েছে! {rem_text} পর আবার চেষ্টা করুন।",
+                "message": f"এই ডিভাইস থেকে ৩ বার ভুল Username/Password দেওয়া হয়েছে! {rem_text} পর আবার চেষ্টা করুন।",
                 "locked": True,
                 "retry_after": rem,
             },
         )
 
 
-def record_wrong_password_attempt(keys: List[str]):
+def record_wrong_password_attempt(device_key: str):
     now = time.time()
-    highest_count = 0
-    for key in keys:
-        rec = PASSWORD_FAIL_STORE.get(key, {"count": 0, "locked_until": 0})
-        rec["count"] = rec.get("count", 0) + 1
-        highest_count = max(highest_count, rec["count"])
-        PASSWORD_FAIL_STORE[key] = rec
+    rec = PASSWORD_FAIL_STORE.get(device_key, {"count": 0, "locked_until": 0})
+    rec["count"] = rec.get("count", 0) + 1
 
-    if highest_count >= MAX_PASSWORD_WRONG_ATTEMPTS:
-        locked_until = now + PASSWORD_LOCKOUT_SECONDS
-        for key in keys:
-            rec = PASSWORD_FAIL_STORE.get(key, {"count": highest_count, "locked_until": 0})
-            rec["count"] = highest_count
-            rec["locked_until"] = locked_until
-            PASSWORD_FAIL_STORE[key] = rec
-
+    if rec["count"] >= MAX_PASSWORD_WRONG_ATTEMPTS:
+        rec["locked_until"] = now + PASSWORD_LOCKOUT_SECONDS
+        PASSWORD_FAIL_STORE[device_key] = rec
         rem_text = format_remaining_time(PASSWORD_LOCKOUT_SECONDS)
         raise HTTPException(
             status_code=429,
             detail={
-                "message": f"৩ বার ভুল Username/Password দেওয়া হয়েছে! {rem_text} লগইন সম্পূর্ণ বন্ধ থাকবে।",
+                "message": f"এই ডিভাইস থেকে ৩ বার ভুল Username/Password দেওয়া হয়েছে! {rem_text} এই ডিভাইসে লগইন বন্ধ থাকবে।",
                 "locked": True,
                 "retry_after": PASSWORD_LOCKOUT_SECONDS,
             },
         )
 
-    remaining_tries = MAX_PASSWORD_WRONG_ATTEMPTS - highest_count
+    PASSWORD_FAIL_STORE[device_key] = rec
+    remaining_tries = MAX_PASSWORD_WRONG_ATTEMPTS - rec["count"]
     raise HTTPException(
         status_code=401,
         detail={
-            "message": f"ভুল Username বা Password! আর {remaining_tries} বার চেষ্টা করতে পারবেন (৩ বার ভুল হলে লগইন বন্ধ হয়ে যাবে)।",
+            "message": f"ভুল Username বা Password! আর {remaining_tries} বার চেষ্টা করতে পারবেন (৩ বার ভুল হলে এই ডিভাইসে লগইন বন্ধ হয়ে যাবে)।",
             "locked": False,
             "remaining_tries": remaining_tries,
         },
     )
 
 
-def clear_password_attempts(keys: List[str]):
-    for key in keys:
-        PASSWORD_FAIL_STORE.pop(key, None)
+def clear_password_attempts(device_key: str):
+    PASSWORD_FAIL_STORE.pop(device_key, None)
 
 
-def get_otp_send_block_remaining(device_fp: str) -> int:
-    blocked_until = OTP_SEND_BLOCK_STORE.get(device_fp, 0)
+def get_otp_send_block_remaining(device_key: str) -> int:
+    blocked_until = OTP_SEND_BLOCK_STORE.get(device_key, 0)
     if blocked_until > time.time():
         return int(blocked_until - time.time())
     if blocked_until > 0:
-        OTP_SEND_BLOCK_STORE.pop(device_fp, None)
+        OTP_SEND_BLOCK_STORE.pop(device_key, None)
     return 0
 
 
-def block_otp_sending_for_device(device_fp: str):
-    OTP_SEND_BLOCK_STORE[device_fp] = time.time() + OTP_SEND_BLOCK_SECONDS
+def block_otp_sending_for_device(device_key: str):
+    OTP_SEND_BLOCK_STORE[device_key] = time.time() + OTP_SEND_BLOCK_SECONDS
 
 
 def get_db_connection():
@@ -493,7 +486,7 @@ def send_otp_email(recipient_email: str, otp_code: str) -> bool:
         return True
 
 
-def handle_otp_mismatch(device_fp: str, otp_key: str, remove_otp_fn=None):
+def handle_otp_mismatch(device_key: str, otp_key: str, remove_otp_fn=None):
     rec = OTP_STORE.get(otp_key)
     wrong_count = (rec.get("wrong_attempts", 0) if rec else 0) + 1
 
@@ -510,12 +503,12 @@ def handle_otp_mismatch(device_fp: str, otp_key: str, remove_otp_fn=None):
 
     if remove_otp_fn:
         remove_otp_fn()
-    block_otp_sending_for_device(device_fp)
+    block_otp_sending_for_device(device_key)
     rem_text = format_remaining_time(OTP_SEND_BLOCK_SECONDS)
     raise HTTPException(
         status_code=429,
         detail={
-            "message": f"OTP ২ বার ভুল এন্ট্রি করা হয়েছে! এই ডিভাইস থেকে {rem_text} পর্যন্ত ইমেইলে OTP পাঠানো ও এন্ট্রি করা বন্ধ থাকবে।",
+            "message": f"OTP ২ বার ভুল এন্ট্রি করা হয়েছে! শুধুমাত্র এই ডিভাইস থেকে {rem_text} পর্যন্ত ইমেইলে OTP পাঠানো ও এন্ট্রি করা বন্ধ থাকবে।",
             "locked": True,
             "retry_after": OTP_SEND_BLOCK_SECONDS,
         },
@@ -555,9 +548,10 @@ def health_check():
 
 @app.get("/owner/lock-status")
 def owner_lock_status(request: Request, device_id: str = ""):
-    fp = get_client_fingerprint(request, device_id)
-    pw_rem = get_password_lock_remaining([f"dev:{fp}", "owner:global"])
-    otp_rem = get_otp_send_block_remaining(fp)
+    # শুধুমাত্র অনুরোধকারী ডিভাইসের লক স্ট্যাটাস রিটার্ন করবে
+    device_key = get_device_lock_id(request, device_id)
+    pw_rem = get_password_lock_remaining(device_key)
+    otp_rem = get_otp_send_block_remaining(device_key)
     return {
         "password_locked": pw_rem > 0,
         "password_retry_after": pw_rem,
@@ -569,11 +563,10 @@ def owner_lock_status(request: Request, device_id: str = ""):
 @app.post("/owner/login")
 def owner_login(data: OwnerLoginRequest, request: Request):
     clean_user = data.username.strip()
-    fp = get_client_fingerprint(request, data.device_id)
-    lock_keys = [f"dev:{fp}", f"user:{clean_user.lower()}", "owner:global"]
+    device_key = get_device_lock_id(request, data.device_id)
 
-    # আগেই লক থাকলে সঠিক Username ও Password দিলেও লগইন করতে দেবে না
-    check_password_lockout(lock_keys)
+    # শুধুমাত্র এই ডিভাইসটি লক থাকলে ব্লক করবে (অন্য ডিভাইস ফ্রি থাকবে)
+    check_password_lockout(device_key)
 
     conn = get_db_connection()
     try:
@@ -592,7 +585,7 @@ def owner_login(data: OwnerLoginRequest, request: Request):
                 cursor.execute(f"UPDATE owner_settings SET password = {p} WHERE id = 1", (new_hash,))
                 conn.commit()
 
-            clear_password_attempts(lock_keys)
+            clear_password_attempts(device_key)
             token = create_owner_token(db_user)
             return {
                 "status": "success",
@@ -601,7 +594,7 @@ def owner_login(data: OwnerLoginRequest, request: Request):
                 "token": token,
             }
 
-        record_wrong_password_attempt(lock_keys)
+        record_wrong_password_attempt(device_key)
     finally:
         conn.close()
 
@@ -624,8 +617,8 @@ def get_owner_settings(_auth: dict = Depends(require_owner_auth)):
 
 @app.post("/owner/send-otp")
 def send_owner_otp(data: SendOtpRequest, request: Request):
-    device_fp = get_client_fingerprint(request, data.device_id)
-    blocked_rem = get_otp_send_block_remaining(device_fp)
+    device_key = get_device_lock_id(request, data.device_id)
+    blocked_rem = get_otp_send_block_remaining(device_key)
     if blocked_rem > 0:
         rem_text = format_remaining_time(blocked_rem)
         raise HTTPException(
@@ -638,7 +631,7 @@ def send_owner_otp(data: SendOtpRequest, request: Request):
         )
 
     enforce_rate_limit(
-        f"send_otp_rl:{device_fp}",
+        f"send_otp_rl:{device_key}",
         max_requests=5,
         window_seconds=300,
         message="৫ মিনিটে সর্বোচ্চ ৫টি OTP পাঠানো যায়। কিছুক্ষণ পর আবার চেষ্টা করুন।",
@@ -646,11 +639,13 @@ def send_owner_otp(data: SendOtpRequest, request: Request):
 
     target_email = OWNER_SECURITY_EMAIL
     otp_code = f"{random.randint(100000, 999999)}"
-    OTP_STORE[target_email.lower()] = {
+    # প্রতিটি ডিভাইসের OTP আলাদা রাখা হয়েছে যাতে এক ডিভাইসের ভুল অন্য ডিভাইসকে প্রভাবিত না করে
+    otp_key = f"{target_email.lower()}:{device_key}"
+    OTP_STORE[otp_key] = {
         "code": otp_code,
         "expires_at": time.time() + 300,
         "wrong_attempts": 0,
-        "device_fp": device_fp,
+        "device_key": device_key,
     }
 
     try:
@@ -675,11 +670,11 @@ def send_owner_otp(data: SendOtpRequest, request: Request):
 @app.post("/owner/verify-otp-login")
 def verify_otp_login(data: VerifyOtpLoginRequest, request: Request):
     target_email = OWNER_SECURITY_EMAIL
-    otp_key = target_email.lower()
     code = data.otp_code.strip()
-    device_fp = get_client_fingerprint(request, data.device_id)
+    device_key = get_device_lock_id(request, data.device_id)
+    otp_key = f"{target_email.lower()}:{device_key}"
 
-    blocked_rem = get_otp_send_block_remaining(device_fp)
+    blocked_rem = get_otp_send_block_remaining(device_key)
     if blocked_rem > 0:
         rem_text = format_remaining_time(blocked_rem)
         raise HTTPException(
@@ -701,13 +696,13 @@ def verify_otp_login(data: VerifyOtpLoginRequest, request: Request):
 
     if not hmac.compare_digest(record["code"], code):
         handle_otp_mismatch(
-            device_fp=record.get("device_fp") or device_fp,
+            device_key=device_key,
             otp_key=otp_key,
             remove_otp_fn=lambda: OTP_STORE.pop(otp_key, None),
         )
 
     OTP_STORE.pop(otp_key, None)
-    OTP_SEND_BLOCK_STORE.pop(device_fp, None)
+    OTP_SEND_BLOCK_STORE.pop(device_key, None)
 
     conn = get_db_connection()
     try:
@@ -735,13 +730,13 @@ def verify_and_update_credentials(
     _auth: dict = Depends(require_owner_auth),
 ):
     target_email = OWNER_SECURITY_EMAIL
-    otp_key = target_email.lower()
     code = data.otp_code.strip()
     new_user = data.new_username.strip()
     new_pass = data.new_password.strip()
-    device_fp = get_client_fingerprint(request, data.device_id)
+    device_key = get_device_lock_id(request, data.device_id)
+    otp_key = f"{target_email.lower()}:{device_key}"
 
-    blocked_rem = get_otp_send_block_remaining(device_fp)
+    blocked_rem = get_otp_send_block_remaining(device_key)
     if blocked_rem > 0:
         rem_text = format_remaining_time(blocked_rem)
         raise HTTPException(
@@ -766,7 +761,7 @@ def verify_and_update_credentials(
 
     if not hmac.compare_digest(record["code"], code):
         handle_otp_mismatch(
-            device_fp=record.get("device_fp") or device_fp,
+            device_key=device_key,
             otp_key=otp_key,
             remove_otp_fn=lambda: OTP_STORE.pop(otp_key, None),
         )
@@ -784,7 +779,7 @@ def verify_and_update_credentials(
         )
         conn.commit()
         OTP_STORE.pop(otp_key, None)
-        OTP_SEND_BLOCK_STORE.pop(device_fp, None)
+        OTP_SEND_BLOCK_STORE.pop(device_key, None)
         return {
             "status": "updated",
             "message": "✅ ভেরিফিকেশন সফল হয়েছে এবং নতুন Username ও Password নিরাপদে সেভ হয়েছে!",
