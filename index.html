@@ -3,209 +3,140 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>🐟 Ananda Fish Shop</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <title>🐟 তাজা মাছের দোকান</title>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
-
         * {
             box-sizing: border-box;
         }
-
-        html.menu-locked,
-        body.menu-locked {
-            overflow: hidden !important;
-            overscroll-behavior: none !important;
-            height: 100% !important;
-        }
-
-        body.menu-locked {
-            position: fixed !important;
-            left: 0 !important;
-            right: 0 !important;
-            width: 100% !important;
-            touch-action: none;
-        }
-
         body {
-            font-family: 'Hind Siliguri', 'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif;
-            background-color: #070b14;
-            background-image:
-                linear-gradient(to right, rgba(148, 163, 184, 0.05) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
-            background-size: 40px 40px;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #eef5fc;
             margin: 0;
             padding: 12px;
-            color: #e2e8f0;
-            overflow-x: hidden;
-            position: relative;
+            color: #1f2937;
         }
-
-        .motion-orb {
-            position: fixed;
-            border-radius: 9999px;
-            filter: blur(115px);
-            pointer-events: none;
-            z-index: 0;
-            opacity: 0.36;
-        }
-
-        .orb-cyan {
-            width: 340px;
-            height: 340px;
-            background: radial-gradient(circle, #0ea5e9 0%, #2563eb 70%, transparent 100%);
-            top: -80px;
-            left: -80px;
-        }
-
-        .orb-violet {
-            width: 380px;
-            height: 380px;
-            background: radial-gradient(circle, #8b5cf6 0%, #4f46e5 70%, transparent 100%);
-            bottom: -100px;
-            right: -90px;
-        }
-
         .container {
-            position: relative;
-            z-index: 1;
             max-width: 1050px;
             margin: auto;
-            background: rgba(15, 23, 42, 0.78);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
+            background: #ffffff;
             padding: 16px;
-            border-radius: 18px;
-            border: 1px solid rgba(148, 163, 184, 0.16);
-            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.07);
         }
-
         .top-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
             gap: 10px;
-            margin-bottom: 14px;
-            padding-bottom: 12px;
-            border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+            margin-bottom: 12px;
         }
-
         .header-left {
             display: flex;
             align-items: center;
             gap: 8px;
             min-width: 0;
         }
-
         .three-dot-btn {
             display: none;
             align-items: center;
             justify-content: center;
             width: 38px;
             height: 38px;
-            border-radius: 10px;
-            border: 1px solid rgba(148, 163, 184, 0.22);
-            background: rgba(30, 41, 59, 0.8);
-            color: #f8fafc;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            color: #0f172a;
             font-size: 20px;
             font-weight: bold;
             cursor: pointer;
             flex-shrink: 0;
-            transition: transform 0.18s ease, background 0.2s ease, border-color 0.2s ease;
             -webkit-tap-highlight-color: transparent;
         }
-
         .three-dot-btn:hover {
-            background: rgba(51, 65, 85, 0.95);
-            border-color: #38bdf8;
-            transform: scale(1.04);
+            background: #e2e8f0;
         }
-
         h1 {
             margin: 0;
-            color: #38bdf8;
-            text-shadow: 0 0 18px rgba(56, 189, 248, 0.28);
+            color: #005bb5;
             font-size: 20px;
-            font-weight: 700;
             line-height: 1.25;
         }
-
         .header-actions {
             display: flex;
             align-items: center;
             gap: 6px;
             flex-shrink: 0;
         }
-
         .corner-login-btn {
             display: inline-flex;
             align-items: center;
             justify-content: center;
             gap: 5px;
-            background: linear-gradient(135deg, #0284c7 0%, #4f46e5 100%);
-            color: #ffffff;
-            border: 1px solid rgba(125, 211, 252, 0.28);
-            font-size: 13px;
-            font-weight: bold;
-            padding: 8px 12px;
-            min-height: 38px;
-            border-radius: 10px;
-            cursor: pointer;
-            white-space: nowrap;
-            transition: transform 0.18s ease, box-shadow 0.25s ease;
-            -webkit-tap-highlight-color: transparent;
-        }
-
-        .corner-login-btn:hover {
-            transform: translateY(-1px);
-            box-shadow: 0 8px 20px rgba(56, 189, 248, 0.28);
-        }
-
-        .corner-back-btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 4px;
-            background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+            background: #1e293b;
             color: #ffffff;
             border: none;
             font-size: 13px;
             font-weight: bold;
             padding: 8px 12px;
             min-height: 38px;
-            border-radius: 10px;
+            border-radius: 8px;
             cursor: pointer;
             white-space: nowrap;
-            transition: transform 0.18s ease;
+            -webkit-tap-highlight-color: transparent;
         }
-
-        .corner-back-btn:hover {
-            transform: translateY(-1px);
+        .corner-login-btn:hover {
+            background: #0f172a;
         }
-
+        .corner-back-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            background: #005bb5;
+            color: #ffffff;
+            border: none;
+            font-size: 13px;
+            font-weight: bold;
+            padding: 8px 10px;
+            min-height: 38px;
+            border-radius: 8px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .corner-lock-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            background: #dc2626;
+            color: #ffffff;
+            border: none;
+            font-size: 13px;
+            font-weight: bold;
+            padding: 8px 10px;
+            min-height: 38px;
+            border-radius: 8px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
         .customer-view {
             display: block;
         }
-
         .customer-view.hidden {
             display: none;
         }
-
         h2 {
-            color: #f1f5f9;
-            border-bottom: 2px solid rgba(56, 189, 248, 0.45);
+            color: #1f2937;
+            border-bottom: 2px solid #005bb5;
             padding-bottom: 6px;
-            margin: 14px 0 14px;
+            margin: 20px 0 12px;
             font-size: 18px;
-            font-weight: 700;
         }
-
         .fish-grid {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
             gap: 12px;
         }
-
         @media (min-width: 640px) {
             body {
                 padding: 20px;
@@ -216,7 +147,7 @@
             h1 {
                 font-size: 25px;
             }
-            .corner-login-btn, .corner-back-btn {
+            .corner-login-btn, .corner-back-btn, .corner-lock-btn {
                 font-size: 14px;
                 padding: 8px 14px;
             }
@@ -225,46 +156,34 @@
                 gap: 16px;
             }
         }
-
         .fish-card {
-            position: relative;
-            border: 1px solid rgba(148, 163, 184, 0.16);
-            border-radius: 14px;
+            border: 1px solid #d7e5f5;
+            border-radius: 12px;
             padding: 10px;
-            background: rgba(2, 6, 23, 0.65);
+            background: #fafcff;
             text-align: center;
-            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease, background 0.22s ease;
+            transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
             cursor: pointer;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
             -webkit-tap-highlight-color: transparent;
         }
-
-        .fish-card:hover {
-            transform: translateY(-4px);
-            border-color: rgba(56, 189, 248, 0.45);
-            box-shadow: 0 12px 24px rgba(2, 6, 23, 0.65);
-        }
-
         .fish-card:active {
             transform: scale(0.98);
         }
-
         .fish-card.selected {
-            border: 2px solid #38bdf8;
-            background: rgba(14, 165, 233, 0.14);
-            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16), 0 12px 24px rgba(2, 6, 23, 0.6);
+            border: 2px solid #005bb5;
+            background: #eaf3ff;
+            box-shadow: 0 3px 10px rgba(0, 91, 181, 0.15);
         }
-
         .fish-card img {
             width: 100%;
             height: 115px;
             object-fit: cover;
-            border-radius: 10px;
-            background: #1e293b;
+            border-radius: 8px;
+            background: #e5e7eb;
         }
-
         @media (min-width: 640px) {
             .fish-card {
                 padding: 14px;
@@ -273,393 +192,240 @@
                 height: 135px;
             }
         }
-
         .fish-name {
-            font-weight: 700;
+            font-weight: bold;
             font-size: 15px;
-            margin: 9px 0 4px;
+            margin: 8px 0 4px;
             line-height: 1.25;
-            color: #f8fafc;
         }
-
         .fish-price {
-            color: #38bdf8;
-            font-weight: 700;
+            color: #005bb5;
+            font-weight: bold;
             font-size: 14px;
         }
-
         .fish-stock {
             font-size: 12px;
-            color: #94a3b8;
+            color: #4b5563;
             margin-top: 3px;
         }
-
         .order-box {
-            background: rgba(2, 6, 23, 0.65);
-            border: 1px solid rgba(148, 163, 184, 0.16);
+            background: #f6faff;
+            border: 1px solid #d5e3f5;
             padding: 14px;
-            border-radius: 14px;
+            border-radius: 12px;
         }
-
         @media (min-width: 640px) {
             .order-box {
                 padding: 18px;
             }
         }
-
         .form-grid {
             display: grid;
             grid-template-columns: 1fr;
             gap: 12px;
         }
-
         @media (min-width: 640px) {
             .form-grid {
                 grid-template-columns: repeat(2, 1fr);
             }
         }
-
         label {
             display: block;
             font-size: 14px;
-            font-weight: 600;
+            font-weight: bold;
             margin-bottom: 5px;
-            color: #cbd5e1;
         }
-
         input, select {
             width: 100%;
             min-height: 44px;
             padding: 10px 12px;
-            border: 1px solid rgba(148, 163, 184, 0.24);
-            border-radius: 10px;
+            border: 1px solid #b8c7d9;
+            border-radius: 8px;
             font-size: 16px;
-            background: rgba(15, 23, 42, 0.9);
-            color: #f8fafc;
-            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+            background: #fff;
+            color: #111827;
         }
-
-        input:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
-
-        input::placeholder {
-            color: #64748b;
-        }
-
-        input:focus, select:focus {
-            outline: none;
-            border-color: #38bdf8;
-            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
-        }
-
-        .multi-fish-section {
-            margin-top: 14px;
-        }
-
-        .multi-fish-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 8px;
-            margin-bottom: 8px;
-        }
-
-        .clear-qty-btn {
-            background: rgba(51, 65, 85, 0.85);
-            border: 1px solid rgba(148, 163, 184, 0.25);
-            color: #cbd5e1;
-            font-size: 12px;
-            font-weight: 700;
-            padding: 5px 10px;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: background 0.18s ease, color 0.18s ease;
-        }
-
-        .clear-qty-btn:hover {
-            background: rgba(239, 68, 68, 0.22);
-            border-color: rgba(248, 113, 113, 0.5);
-            color: #fca5a5;
-        }
-
-        .multi-fish-list {
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 8px;
-        }
-
-        @media (min-width: 640px) {
-            .multi-fish-list {
-                grid-template-columns: repeat(2, 1fr);
-                gap: 10px;
-            }
-        }
-
-        .multi-fish-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            padding: 10px 12px;
-            border-radius: 12px;
-            border: 1px solid rgba(148, 163, 184, 0.18);
-            background: rgba(15, 23, 42, 0.85);
-            transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
-        }
-
-        .multi-fish-row.active-row {
-            border-color: #22c55e;
-            background: rgba(34, 197, 94, 0.12);
-        }
-
-        .multi-fish-row.focused-row {
-            border-color: #38bdf8;
-            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
-        }
-
-        .multi-fish-info {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            min-width: 0;
-            flex: 1;
-        }
-
-        .multi-fish-thumb {
-            width: 44px;
-            height: 44px;
-            border-radius: 8px;
-            object-fit: cover;
-            background: #1e293b;
-            flex-shrink: 0;
-        }
-
-        .multi-fish-meta {
-            min-width: 0;
-        }
-
-        .multi-fish-title {
-            font-weight: 700;
-            font-size: 14px;
-            color: #f8fafc;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .multi-fish-sub {
-            font-size: 12px;
-            color: #38bdf8;
-            font-weight: 600;
-        }
-
-        .multi-qty-box {
-            display: flex;
-            align-items: center;
-            gap: 5px;
-            flex-shrink: 0;
-        }
-
-        .qty-step-btn {
-            width: 32px;
-            height: 36px;
-            border-radius: 8px;
-            border: 1px solid rgba(148, 163, 184, 0.28);
-            background: rgba(30, 41, 59, 0.95);
-            color: #f8fafc;
-            font-size: 16px;
-            font-weight: 700;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            -webkit-tap-highlight-color: transparent;
-        }
-
-        .qty-step-btn:hover {
-            border-color: #38bdf8;
-            color: #38bdf8;
-        }
-
-        .multi-qty-input {
-            width: 64px !important;
-            min-height: 36px !important;
-            padding: 6px 4px !important;
-            text-align: center;
-            font-weight: 700;
-            font-size: 15px !important;
-        }
-
-        .password-wrapper {
-            position: relative;
-            display: flex;
-            align-items: center;
-        }
-
-        .password-wrapper input {
-            padding-right: 46px;
-        }
-
-        .toggle-password-btn {
-            position: absolute;
-            right: 8px;
-            top: 50%;
-            transform: translateY(-50%);
-            background: rgba(30, 41, 59, 0.85);
-            border: 1px solid rgba(148, 163, 184, 0.2);
-            color: #cbd5e1;
-            border-radius: 7px;
-            width: 32px;
-            height: 32px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 15px;
-            cursor: pointer;
-            transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
-            -webkit-tap-highlight-color: transparent;
-        }
-
-        .toggle-password-btn:hover:not(:disabled) {
-            background: rgba(51, 65, 85, 0.95);
-            color: #38bdf8;
-            border-color: #38bdf8;
-        }
-
-        .toggle-password-btn:disabled {
-            opacity: 0.45;
-            cursor: not-allowed;
-        }
-
         .estimate-box {
-            margin-top: 14px;
-            padding: 12px 14px;
-            background: rgba(14, 165, 233, 0.14);
-            border: 1px solid rgba(56, 189, 248, 0.3);
-            border-radius: 10px;
-            font-weight: 700;
-            color: #7dd3fc;
+            margin-top: 12px;
+            padding: 10px 12px;
+            background: #e8f2fc;
+            border-radius: 8px;
+            font-weight: bold;
+            color: #004c99;
             font-size: 15px;
-            line-height: 1.45;
         }
-
         .submit-btn {
             margin-top: 14px;
             width: 100%;
             min-height: 48px;
-            background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+            background: #28a745;
             color: #fff;
             border: none;
             border-radius: 10px;
             font-size: 16px;
-            font-weight: 700;
+            font-weight: bold;
             cursor: pointer;
-            transition: transform 0.18s ease, box-shadow 0.25s ease;
             -webkit-tap-highlight-color: transparent;
         }
-
         @media (min-width: 640px) {
             .submit-btn {
                 width: auto;
                 padding: 12px 24px;
             }
         }
-
         .submit-btn:hover {
-            transform: translateY(-1px);
-            box-shadow: 0 10px 24px rgba(34, 197, 94, 0.3);
+            background: #218838;
         }
-
         .result-msg {
             margin-top: 12px;
-            font-weight: 700;
+            font-weight: bold;
             font-size: 15px;
-            line-height: 1.45;
+            line-height: 1.4;
         }
-
         .empty-msg {
             grid-column: 1 / -1;
             text-align: center;
             padding: 24px;
-            color: #94a3b8;
-            background: rgba(2, 6, 23, 0.6);
-            border: 1px dashed rgba(148, 163, 184, 0.25);
-            border-radius: 12px;
+            color: #6b7280;
+            background: #f9fafb;
+            border-radius: 10px;
         }
 
+        .fish-corner-trigger {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 38px;
+            border-radius: 8px;
+            border: 1px solid #bfdbfe;
+            background: #eff6ff;
+            font-size: 22px;
+            cursor: pointer;
+            flex-shrink: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .fish-corner-trigger:hover {
+            background: #dbeafe;
+        }
+        .order-corner-badge {
+            position: absolute;
+            top: -7px;
+            right: -7px;
+            min-width: 20px;
+            height: 20px;
+            padding: 0 5px;
+            border-radius: 999px;
+            background: #dc2626;
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: bold;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #ffffff;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+        }
+        .order-corner-badge.show {
+            display: inline-flex;
+        }
+        .corner-login-btn {
+            position: relative;
+        }
+        .customer-orders-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 12px;
+            max-height: 60vh;
+            overflow-y: auto;
+        }
+        .customer-order-item {
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 12px;
+            font-size: 13.5px;
+        }
+        .customer-order-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: bold;
+            color: #005bb5;
+            margin-bottom: 6px;
+        }
+        .customer-order-body {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 8px 10px;
+            color: #334155;
+            font-size: 13px;
+            line-height: 1.45;
+        }
+        .customer-order-empty {
+            background: #f9fafb;
+            border: 1px dashed #cbd5e1;
+            border-radius: 10px;
+            padding: 16px;
+            text-align: center;
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        /* Left Side Menu (Drawer) */
         .side-menu-backdrop {
             position: fixed;
             inset: 0;
-            background: rgba(2, 6, 23, 0.68);
-            backdrop-filter: blur(4px);
+            background: rgba(15, 23, 42, 0.45);
             display: none;
             z-index: 1100;
-            overscroll-behavior: contain;
-            touch-action: none;
         }
-
         .side-menu-backdrop.show {
             display: block;
         }
-
         .side-menu-drawer {
             position: fixed;
             top: 0;
             left: -280px;
             width: 260px;
             max-width: 80vw;
-            height: 100dvh;
-            overflow-y: auto;
-            overscroll-behavior: contain;
-            touch-action: pan-y;
-            background: #0f172a;
-            border-right: 1px solid rgba(148, 163, 184, 0.18);
-            box-shadow: 4px 0 28px rgba(0, 0, 0, 0.55);
+            height: 100%;
+            background: #ffffff;
+            box-shadow: 4px 0 24px rgba(0, 0, 0, 0.18);
             z-index: 1150;
-            transition: left 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+            transition: left 0.22s ease;
             display: flex;
             flex-direction: column;
             padding: 16px;
         }
-
         .side-menu-drawer.open {
             left: 0;
         }
-
         .side-menu-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+            border-bottom: 1px solid #e2e8f0;
             padding-bottom: 12px;
             margin-bottom: 12px;
         }
-
         .side-menu-header span {
-            font-weight: 700;
-            font-size: 18px;
-            color: #38bdf8;
+            font-weight: bold;
+            font-size: 17px;
+            color: #005bb5;
         }
-
         .side-menu-close {
-            background: rgba(30, 41, 59, 0.9);
-            border: 1px solid rgba(148, 163, 184, 0.2);
+            background: #f1f5f9;
+            border: none;
             border-radius: 8px;
             width: 34px;
             height: 34px;
             font-size: 18px;
             cursor: pointer;
-            color: #e2e8f0;
+            color: #334155;
         }
-
-        .side-menu-list {
-            display: flex;
-            flex-direction: column;
-            flex: 1;
-        }
-
         .side-menu-item {
             display: flex;
             align-items: center;
@@ -668,189 +434,123 @@
             min-height: 46px;
             padding: 10px 12px;
             margin-bottom: 8px;
-            border: 1px solid transparent;
+            border: none;
             border-radius: 10px;
-            background: rgba(30, 41, 59, 0.55);
-            color: #e2e8f0;
+            background: #f8fafc;
+            color: #1e293b;
             font-size: 15px;
-            font-weight: 700;
+            font-weight: bold;
             text-align: left;
             cursor: pointer;
-            transition: background 0.2s ease, border-color 0.2s ease;
         }
-
         .side-menu-item:hover, .side-menu-item.active {
-            background: rgba(14, 165, 233, 0.18);
-            border-color: rgba(56, 189, 248, 0.4);
-            color: #7dd3fc;
+            background: #e0f2fe;
+            color: #0369a1;
         }
 
-        .side-menu-logout {
-            margin-top: auto;
-            margin-bottom: 0;
-            background: rgba(239, 68, 68, 0.15);
-            border: 1px solid rgba(239, 68, 68, 0.35);
-            color: #fca5a5;
-        }
-
-        .side-menu-logout:hover {
-            background: rgba(239, 68, 68, 0.28);
-            border-color: rgba(248, 113, 113, 0.6);
-            color: #ffffff;
-        }
-
+        /* Owner Login Modal */
         .modal-backdrop {
             position: fixed;
             inset: 0;
-            background: rgba(2, 6, 23, 0.72);
-            backdrop-filter: blur(6px);
+            background: rgba(15, 23, 42, 0.55);
             display: none;
             align-items: center;
             justify-content: center;
             padding: 16px;
             z-index: 1000;
-            overscroll-behavior: contain;
         }
-
         .modal-backdrop.show {
             display: flex;
         }
-
         .modal-card {
             width: 100%;
-            max-width: 380px;
-            background: #0f172a;
-            border: 1px solid rgba(148, 163, 184, 0.22);
-            border-radius: 16px;
+            max-width: 370px;
+            background: #ffffff;
+            border-radius: 14px;
             padding: 22px;
-            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.65);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
             text-align: left;
         }
-
         .modal-card h3 {
             margin: 0 0 6px;
-            color: #38bdf8;
+            color: #005bb5;
             font-size: 20px;
             text-align: center;
         }
-
         .modal-field {
             margin-top: 10px;
         }
-
-        .forgot-row {
-            display: flex;
-            justify-content: flex-end;
-            margin-top: 6px;
-        }
-
-        .forgot-link-btn {
-            background: none;
-            border: none;
-            color: #38bdf8;
-            font-size: 13px;
-            font-weight: 700;
-            cursor: pointer;
-            padding: 2px 4px;
-            text-decoration: underline;
-            text-underline-offset: 3px;
-        }
-
-        .forgot-link-btn:hover {
-            color: #7dd3fc;
-        }
-
-        .forgot-box {
-            display: none;
-            margin-top: 10px;
-            background: rgba(2, 6, 23, 0.65);
-            border: 1px solid rgba(148, 163, 184, 0.18);
-            border-radius: 12px;
-            padding: 12px;
-        }
-
-        .forgot-box.show {
-            display: block;
-        }
-
         .modal-actions {
             display: flex;
             gap: 10px;
             margin-top: 14px;
         }
-
         .modal-btn-primary {
             flex: 1;
             min-height: 44px;
-            background: linear-gradient(135deg, #0ea5e9 0%, #4f46e5 100%);
+            background: #005bb5;
             color: #fff;
             border: none;
-            border-radius: 10px;
+            border-radius: 8px;
             font-size: 15px;
-            font-weight: 700;
+            font-weight: bold;
             cursor: pointer;
         }
-
-        .modal-btn-primary:disabled {
-            opacity: 0.45;
-            cursor: not-allowed;
-        }
-
         .modal-btn-cancel {
             min-height: 44px;
             padding: 0 14px;
-            background: #334155;
-            color: #f1f5f9;
+            background: #e5e7eb;
+            color: #1f2937;
             border: none;
-            border-radius: 10px;
+            border-radius: 8px;
             font-size: 15px;
-            font-weight: 700;
+            font-weight: bold;
             cursor: pointer;
         }
-
         .login-error {
-            color: #f87171;
+            color: #dc2626;
             font-size: 13px;
-            font-weight: 700;
+            font-weight: bold;
             min-height: 18px;
             margin-top: 8px;
             text-align: center;
-            line-height: 1.35;
         }
 
-        .login-status-msg {
-            font-size: 13px;
-            font-weight: 700;
-            margin-top: 8px;
-            text-align: center;
-            line-height: 1.35;
-        }
-
+        /* Owner Only Page */
         .owner-page {
             display: none;
-            margin-top: 4px;
+            margin-top: 8px;
         }
-
         .owner-page.show {
             display: block;
         }
-
-        .owner-subview {
-            display: none;
+        .owner-page-banner {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #1e3a8a;
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: bold;
+            margin-bottom: 14px;
         }
-
-        .owner-subview.show {
-            display: block;
-        }
-
         .settings-card {
-            background: rgba(2, 6, 23, 0.65);
-            border: 1px solid rgba(148, 163, 184, 0.2);
-            border-radius: 14px;
+            display: none;
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
             padding: 16px;
             margin-bottom: 18px;
         }
-
+        .settings-card.show {
+            display: block;
+        }
+        .owner-main-sections {
+            display: block;
+        }
+        .owner-main-sections.hidden {
+            display: none;
+        }
         .settings-header {
             display: flex;
             justify-content: space-between;
@@ -858,27 +558,23 @@
             gap: 8px;
             margin-bottom: 10px;
         }
-
         .settings-header h3 {
             margin: 0;
-            color: #38bdf8;
+            color: #005bb5;
             font-size: 18px;
         }
-
         .security-step-box {
-            background: rgba(15, 23, 42, 0.85);
-            border: 1px solid rgba(148, 163, 184, 0.16);
-            border-radius: 12px;
+            background: #ffffff;
+            border: 1px solid #dbeafe;
+            border-radius: 10px;
             padding: 12px;
             margin-top: 10px;
         }
-
         .email-row {
             display: flex;
             flex-direction: column;
             gap: 8px;
         }
-
         @media (min-width: 640px) {
             .email-row {
                 flex-direction: row;
@@ -888,185 +584,117 @@
                 flex: 1;
             }
         }
-
         .locked-email-input {
-            background: rgba(30, 41, 59, 0.95) !important;
-            color: #e2e8f0 !important;
-            font-weight: 700;
-            border: 1px solid rgba(148, 163, 184, 0.3) !important;
+            background: #f1f5f9 !important;
+            color: #0f172a !important;
+            font-weight: bold;
+            border: 1px solid #94a3b8 !important;
         }
-
         .send-otp-btn {
             min-height: 44px;
-            padding: 10px 14px;
-            background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+            padding: 10px 16px;
+            background: #005bb5;
             color: #ffffff;
             border: none;
-            border-radius: 10px;
-            font-size: 13px;
-            font-weight: 700;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
             cursor: pointer;
             white-space: nowrap;
         }
-
         .send-otp-btn:disabled {
-            opacity: 0.45;
+            opacity: 0.6;
             cursor: not-allowed;
         }
-
         .otp-input {
             letter-spacing: 6px;
             font-size: 20px;
-            font-weight: 700;
+            font-weight: bold;
             text-align: center;
         }
-
         .hint {
             font-size: 13px;
-            color: #94a3b8;
+            color: #4b5563;
             margin: 6px 0 10px;
             line-height: 1.4;
         }
-
         .add-form-grid {
             display: grid;
             grid-template-columns: 1fr;
-            gap: 10px;
+            gap: 8px;
         }
-
         @media (min-width: 768px) {
             .add-form-grid {
                 grid-template-columns: 2fr 1fr 1fr;
-                gap: 12px;
+                gap: 10px;
             }
-            .edit-input-name { width: 170px; font-weight: 700; }
-            .edit-input-num { width: 95px; }
+            .edit-input-name { width: 150px; font-weight: bold; }
+            .edit-input-num { width: 85px; }
         }
-
         button.action-btn {
             min-height: 44px;
             padding: 10px 16px;
             margin: 4px 2px;
-            border-radius: 10px;
-            background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+            border-radius: 8px;
+            background: #28a745;
             color: white;
             border: none;
             cursor: pointer;
-            font-weight: 700;
+            font-weight: bold;
             font-size: 15px;
-            transition: transform 0.16s ease;
         }
-
-        button.action-btn:hover:not(:disabled) {
-            transform: translateY(-1px);
-        }
-
-        button.action-btn:disabled {
-            opacity: 0.45;
-            cursor: not-allowed;
-        }
-
-        .delete-selected-btn {
-            min-height: 38px;
-            padding: 6px 12px;
-            border-radius: 10px;
-            background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
-            color: #ffffff;
-            border: 1px solid rgba(248, 113, 113, 0.35);
-            cursor: pointer;
-            font-weight: 700;
-            font-size: 13px;
-        }
-
-        .delete-selected-btn:disabled {
-            opacity: 0.45;
-            cursor: not-allowed;
-        }
-
-        .row-delete-btn {
-            min-height: 34px;
-            padding: 5px 10px;
-            border-radius: 8px;
-            background: rgba(239, 68, 68, 0.18);
-            color: #fca5a5;
-            border: 1px solid rgba(248, 113, 113, 0.4);
-            cursor: pointer;
-            font-weight: 700;
-            font-size: 12px;
-        }
-
-        .row-delete-btn:hover {
-            background: rgba(239, 68, 68, 0.35);
-            color: #ffffff;
-        }
-
-        .order-chk {
-            width: 18px;
-            height: 18px;
-            cursor: pointer;
-            accent-color: #ef4444;
-        }
-
         .photo-btn {
             display: inline-flex;
             align-items: center;
             justify-content: center;
             min-height: 36px;
-            background: #0284c7;
+            background: #0066cc;
             color: white;
             padding: 6px 10px;
-            border-radius: 8px;
+            border-radius: 6px;
             font-size: 13px;
             cursor: pointer;
             margin-top: 6px;
-            font-weight: 700;
+            font-weight: bold;
         }
-
         .photo-cell { text-align: center; }
-
         .fish-thumb {
             width: 54px;
             height: 54px;
             border-radius: 8px;
             object-fit: cover;
-            background: #1e293b;
+            background: #eee;
             display: block;
             margin: auto;
         }
-
         .toggle-chk {
             width: 24px;
             height: 24px;
             cursor: pointer;
-            accent-color: #22c55e;
+            accent-color: #28a745;
         }
-
-        .badge-call { background: #d97706; color: white; padding: 4px 8px; border-radius: 6px; font-size: 12px; display: inline-block; }
-        .badge-app { background: #0284c7; color: white; padding: 4px 8px; border-radius: 6px; font-size: 12px; display: inline-block; }
+        .status-on { color: #1e7e34; font-weight: bold; font-size: 13px; }
+        .status-off { color: #dc3545; font-weight: bold; font-size: 13px; }
+        .badge-call { background: #ff9800; color: white; padding: 4px 8px; border-radius: 5px; font-size: 12px; display: inline-block; }
+        .badge-app { background: #0066cc; color: white; padding: 4px 8px; border-radius: 5px; font-size: 12px; display: inline-block; }
 
         table {
             width: 100%;
             border-collapse: collapse;
             margin-top: 10px;
-            background: rgba(15, 23, 42, 0.85);
-            border-radius: 10px;
-            overflow: hidden;
+            background: #ffffff;
         }
-
         th, td {
-            border: 1px solid rgba(148, 163, 184, 0.16);
+            border: 1px solid #ddd;
             padding: 9px;
             text-align: left;
             vertical-align: middle;
-            color: #e2e8f0;
         }
-
         th {
-            background: rgba(3, 105, 161, 0.85);
-            color: #f8fafc;
+            background: #0066cc;
+            color: white;
             font-size: 14px;
         }
-
         @media (max-width: 767px) {
             table, thead, tbody, tr, th, td {
                 display: block;
@@ -1074,15 +702,15 @@
             }
             thead { display: none; }
             tr {
-                border: 1px solid rgba(148, 163, 184, 0.22);
-                border-radius: 12px;
+                border: 1px solid #cbd5e1;
+                border-radius: 10px;
                 margin-bottom: 12px;
                 padding: 10px;
-                background: rgba(15, 23, 42, 0.9);
+                background: #ffffff;
             }
             td {
                 border: none;
-                border-bottom: 1px dashed rgba(148, 163, 184, 0.16);
+                border-bottom: 1px dashed #e5e7eb;
                 padding: 8px 4px;
                 display: flex;
                 justify-content: space-between;
@@ -1091,11 +719,12 @@
             }
             td:last-child {
                 border-bottom: none;
+                justify-content: flex-end;
             }
             td::before {
                 content: attr(data-label);
-                font-weight: 700;
-                color: #94a3b8;
+                font-weight: bold;
+                color: #374151;
                 font-size: 13px;
                 flex-shrink: 0;
             }
@@ -1105,21 +734,21 @@
     </style>
 </head>
 <body>
-<div class="motion-orb orb-cyan"></div>
-<div class="motion-orb orb-violet"></div>
-
-<div class="container" id="main-container">
+<div class="container">
     <div class="top-header">
         <div class="header-left">
+            <button type="button" class="fish-corner-trigger" id="fish-login-corner-btn" title="Owner Login" aria-label="Owner Login" onclick="openOwnerLoginModal()">🐟</button>
             <button type="button" class="three-dot-btn" id="owner-menu-btn" aria-label="Menu" onclick="openSideMenu()">⋮</button>
-            <h1 id="main-page-title">🐟 Ananda Fish Shop</h1>
+            <h1 id="main-page-title">🐟 তাজা মাছের দোকান</h1>
         </div>
         <div class="header-actions">
-            <button type="button" class="corner-login-btn" id="corner-login-btn" onclick="openOwnerLoginModal()">🔑 Login</button>
+            <button type="button" class="corner-login-btn" id="corner-login-btn" onclick="openCustomerOrdersModal()">🛒 Order<span class="order-corner-badge" id="order-corner-badge">0</span></button>
             <button type="button" class="corner-back-btn" id="corner-back-btn" style="display:none;" onclick="backToCustomerPage()">🛒 Customer</button>
+            <button type="button" class="corner-lock-btn" id="corner-lock-btn" style="display:none;" onclick="lockOwnerPage()">🔒 Lock</button>
         </div>
     </div>
 
+    <!-- Customer Only View -->
     <div class="customer-view" id="customer-view">
         <h2>আজকের উপলব্ধ মাছের তালিকা</h2>
         <div class="fish-grid" id="fish-list"></div>
@@ -1133,18 +762,17 @@
                 </div>
                 <div>
                     <label for="customer-phone">মোবাইল নম্বর</label>
-                    <input type="tel" id="customer-phone" maxlength="10" inputmode="numeric" placeholder="১০ সংখ্যার নম্বর" oninput="this.value = this.value.replace(/\D/g, '').slice(0, 10)">
+                    <input type="tel" id="customer-phone" placeholder="১০ সংখ্যার নম্বর">
+                </div>
+                <div>
+                    <label for="fish-select">মাছ নির্বাচন করুন</label>
+                    <select id="fish-select" onchange="onFishSelectChange()"></select>
+                </div>
+                <div>
+                    <label for="order-qty">পরিমাণ (কেজি)</label>
+                    <input type="number" id="order-qty" value="1" min="0.5" step="0.5" inputmode="decimal" oninput="updateEstimate()">
                 </div>
             </div>
-
-            <div class="multi-fish-section">
-                <div class="multi-fish-header">
-                    <label style="margin:0;">মাছ ও পরিমাণ (কেজি) নির্বাচন করুন (একাধিক মাছ নিতে পারেন)</label>
-                    <button type="button" class="clear-qty-btn" onclick="resetAllSelectedQuantities()">সব 0 করুন</button>
-                </div>
-                <div class="multi-fish-list" id="multi-fish-list"></div>
-            </div>
-
             <div class="estimate-box" id="estimate-box">
                 আনুমানিক মোট দাম: ₹0
             </div>
@@ -1153,10 +781,51 @@
         </div>
     </div>
 
+    <!-- Owner Only View -->
     <div class="owner-page" id="owner-page">
-        <div class="owner-subview show" id="owner-dashboard-view">
-            <h2>মাছের তালিকা, নাম, দাম ও স্টক</h2>
-            <div class="hint">💡 নাম, দাম বা স্টক বদলে <b>Enter</b> চাপলে বা বাইরে ক্লিক করলেই সেভ হবে; ছবি বদলাতে <b>📷 বদলান</b> চাপুন।</div>
+        <!-- Only Settings View (When Settings is selected) -->
+        <div class="settings-card" id="owner-settings-card">
+            <div class="settings-header">
+                <h3>⚙️ Owner Security Settings</h3>
+                <button type="button" class="corner-back-btn" onclick="showOwnerSubView('dashboard')">← Dashboard</button>
+            </div>
+            <p class="hint" style="margin-top:0;">নিরাপত্তার জন্য আপনার নির্ধারিত ইমেইলে একটি <b>৬ সংখ্যার (6-Digit) কোড</b> পাঠান, তারপর কোডটি দিয়ে নতুন Username ও Password আপডেট করুন।</p>
+
+            <div class="security-step-box">
+                <label for="setting-email">ধাপ ১: ভেরিফিকেশন ইমেইল (Security Email)</label>
+                <div class="email-row">
+                    <input type="email" id="setting-email" class="locked-email-input" value="anandajana8487@gmail.com" readonly>
+                    <button type="button" class="send-otp-btn" id="send-otp-btn" onclick="sendSecurityOtp()">📨 Send 6-Digit Code</button>
+                </div>
+                <div id="otp-send-msg" style="margin-top:8px; font-weight:bold; font-size:13px;"></div>
+            </div>
+
+            <div class="security-step-box">
+                <label for="setting-otp">ধাপ ২: ইমেইলে পাওয়া ৬ সংখ্যার কোড দিন</label>
+                <input type="text" id="setting-otp" class="otp-input" maxlength="6" inputmode="numeric" placeholder="------">
+
+                <div class="form-grid" style="margin-top:12px;">
+                    <div>
+                        <label for="setting-username">নতুন Username</label>
+                        <input type="text" id="setting-username" placeholder="নতুন Username লিখুন">
+                    </div>
+                    <div>
+                        <label for="setting-password">নতুন Password</label>
+                        <input type="password" id="setting-password" placeholder="নতুন Password লিখুন">
+                    </div>
+                </div>
+
+                <button type="button" class="action-btn" id="verify-update-btn" style="margin-top:14px; width:100%;" onclick="verifyAndUpdateCredentials()">✅ Verify Code & Update Password</button>
+                <div id="settings-msg" style="margin-top:8px; font-weight:bold; font-size:14px;"></div>
+            </div>
+        </div>
+
+        <!-- Only Dashboard View (When Dashboard is selected) -->
+        <div class="owner-main-sections" id="owner-main-sections">
+            <div class="owner-page-banner">🛠️ Owner Dashboard — শুধুমাত্র দোকানদারের ম্যানেজমেন্ট ও আপডেট প্যানেল</div>
+
+            <h2>১. মাছের তালিকা, দাম, স্টক ও ছবি আপডেট করুন</h2>
+            <div class="hint">💡 নাম, দাম বা স্টক বদলে <b>Enter</b> চাপলেই সেভ হবে; ছবি বদলাতে <b>📷 বদলান</b> চাপুন।</div>
             <table>
                 <thead>
                     <tr>
@@ -1165,631 +834,215 @@
                         <th>মাছের নাম</th>
                         <th>দাম ₹/কেজি</th>
                         <th>স্টক কেজি</th>
+                        <th>অবস্থা</th>
+                        <th>অ্যাকশন</th>
                     </tr>
                 </thead>
                 <tbody id="admin-fish-table"></tbody>
             </table>
-        </div>
 
-        <div class="owner-subview" id="owner-add-fish-view">
-            <div class="settings-card">
-                <div class="settings-header">
-                    <h3>➕ নতুন মাছ যোগ করুন</h3>
-                    <button type="button" class="corner-back-btn" onclick="navigateToAppRoute('owner', 'dashboard')">← Dashboard</button>
-                </div>
-                <div class="add-form-grid" style="margin-top: 10px;">
-                    <div>
-                        <label for="fish-name">মাছের নাম</label>
-                        <input type="text" id="fish-name" placeholder="যেমন: বোয়াল (Boal)">
-                    </div>
-                    <div>
-                        <label for="fish-price">দাম (₹/কেজি)</label>
-                        <input type="number" id="fish-price" inputmode="decimal" placeholder="প্রতি কেজি দাম">
-                    </div>
-                    <div>
-                        <label for="fish-qty">স্টক (কেজি)</label>
-                        <input type="number" id="fish-qty" inputmode="decimal" step="0.5" placeholder="মোট স্টক">
-                    </div>
-                </div>
-                <div style="margin-top: 12px;">
-                    <label for="fish-file">মাছের ছবি আপলোড করুন (ঐচ্ছিক)</label>
-                    <input type="file" id="fish-file" accept="image/*">
-                </div>
-                <button class="action-btn" id="add-fish-btn" type="button" onclick="addNewFish()" style="width:100%; margin-top: 14px;">✅ নতুন মাছ যোগ করুন</button>
+            <h2>২. নতুন মাছ যোগ করুন</h2>
+            <div class="add-form-grid">
+                <input type="text" id="fish-name" placeholder="মাছের নাম (যেমন: বোয়াল (Boal))">
+                <input type="number" id="fish-price" inputmode="decimal" placeholder="প্রতি কেজি দাম">
+                <input type="number" id="fish-qty" inputmode="decimal" step="0.5" placeholder="মোট স্টক (কেজি)">
             </div>
-        </div>
+            <div style="margin-top: 8px;">
+                <label for="fish-file"><b>মাছের ছবি আপলোড করুন (ঐচ্ছিক):</b></label>
+                <input type="file" id="fish-file" accept="image/*">
+            </div>
+            <button class="action-btn" id="add-fish-btn" type="button" onclick="addNewFish()" style="width:100%;">নতুন মাছ যোগ করুন</button>
 
-        <div class="owner-subview" id="owner-orders-view">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-                <h2 style="margin:0; border:none; padding:0;">📦 আগত অর্ডারসমূহ</h2>
-                <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-                    <button class="delete-selected-btn" id="bulk-delete-orders-btn" type="button" disabled onclick="deleteSelectedOrders()">🗑️ Delete Selected (0)</button>
-                    <button class="action-btn" type="button" onclick="loadOrders()" style="background:linear-gradient(135deg,#0284c7,#2563eb); min-height:38px; padding:6px 12px; font-size:13px;">🔄 রিফ্রেশ</button>
-                    <button type="button" class="corner-back-btn" onclick="navigateToAppRoute('owner', 'dashboard')">← Dashboard</button>
-                </div>
-            </div>
+            <h2>৩. আগত অর্ডারসমূহ</h2>
+            <button class="action-btn" type="button" onclick="loadOrders()" style="background:#0066cc;">রিফ্রেশ অর্ডার</button>
             <table>
                 <thead>
                     <tr>
-                        <th style="width:42px; text-align:center;">
-                            <input type="checkbox" class="order-chk" id="select-all-orders-chk" title="সব সিলেক্ট করুন" onchange="toggleSelectAllOrders(this.checked)">
-                        </th>
                         <th>ID</th>
                         <th>কাস্টমার ও ফোন</th>
                         <th>মাছ ও পরিমাণ</th>
                         <th>মোট দাম</th>
                         <th>মাধ্যম</th>
                         <th>সময়</th>
-                        <th style="text-align:center;">অ্যাকশন</th>
                     </tr>
                 </thead>
                 <tbody id="order-table"></tbody>
             </table>
         </div>
+    </div>
+</div>
 
-        <div class="owner-subview" id="owner-settings-view">
-            <div class="settings-card">
-                <div class="settings-header">
-                    <h3>⚙️ Owner Security Settings</h3>
-                    <button type="button" class="corner-back-btn" onclick="navigateToAppRoute('owner', 'dashboard')">← Dashboard</button>
-                </div>
-                <p class="hint" style="margin-top:0;">নিরাপত্তার জন্য আপনার নির্ধারিত ইমেইলে একটি <b>৬ সংখ্যার (6-Digit) কোড</b> পাঠান, তারপর কোডটি দিয়ে নতুন Username ও Password আপডেট করুন।</p>
+<!-- Left Top 3-Dot Side Menu -->
+<div class="side-menu-backdrop" id="side-menu-backdrop" onclick="closeSideMenu()"></div>
+<aside class="side-menu-drawer" id="side-menu-drawer">
+    <div class="side-menu-header">
+        <span>🛠️ Owner Menu</span>
+        <button type="button" class="side-menu-close" onclick="closeSideMenu()">✕</button>
+    </div>
+    <button type="button" class="side-menu-item active" id="menu-dashboard-btn" onclick="openDashboardFromMenu()">📋 Dashboard</button>
+    <button type="button" class="side-menu-item" id="menu-settings-btn" onclick="openSettingsFromMenu()">⚙️ Settings</button>
+</aside>
 
-                <div class="security-step-box">
-                    <label for="setting-email">ধাপ ১: ভেরিফিকেশন ইমেইল (Security Email)</label>
-                    <div class="email-row">
-                        <input type="text" id="setting-email" class="locked-email-input" readonly>
-                        <button type="button" class="send-otp-btn" id="send-otp-btn" onclick="sendSecurityOtp('settings')">📨 Send 6-Digit Code</button>
-                    </div>
-                    <div id="otp-send-msg" style="margin-top:8px; font-weight:bold; font-size:13px;"></div>
-                </div>
-
-                <div class="security-step-box">
-                    <label for="setting-otp">ধাপ ২: ইমেইলে পাওয়া ৬ সংখ্যার কোড দিন</label>
-                    <input type="text" id="setting-otp" class="otp-input" maxlength="6" inputmode="numeric" placeholder="------">
-
-                    <div class="form-grid" style="margin-top:12px;">
-                        <div>
-                            <label for="setting-username">নতুন Username</label>
-                            <input type="text" id="setting-username" placeholder="নতুন Username লিখুন">
-                        </div>
-                        <div>
-                            <label for="setting-password">নতুন Password</label>
-                            <div class="password-wrapper">
-                                <input type="password" id="setting-password" placeholder="নতুন Password লিখুন">
-                                <button type="button" class="toggle-password-btn" id="toggle-setting-password-btn" aria-label="Show or hide password" onclick="togglePasswordVisibility('setting-password', 'toggle-setting-password-btn')">👁️</button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <button type="button" class="action-btn" id="verify-update-btn" style="margin-top:14px; width:100%;" onclick="verifyAndUpdateCredentials()">✅ Verify Code & Update Password</button>
-                    <div id="settings-msg" style="margin-top:8px; font-weight:bold; font-size:14px;"></div>
-                </div>
-            </div>
+<!-- Owner Username & Password Login Modal -->
+<div class="modal-backdrop" id="owner-login-modal">
+    <div class="modal-card">
+        <h3>🔑 Owner Login</h3>
+        <p style="color:#4b5563; font-size:13px; margin:0 0 8px; text-align:center;">Username এবং Password দিয়ে Owner Page-এ যান</p>
+        <div class="modal-field">
+            <label for="owner-username-input">Username</label>
+            <input type="text" id="owner-username-input" autocomplete="username" placeholder="Username লিখুন" onkeydown="if(event.key==='Enter') document.getElementById('owner-password-input').focus()">
+        </div>
+        <div class="modal-field">
+            <label for="owner-password-input">Password</label>
+            <input type="password" id="owner-password-input" autocomplete="current-password" placeholder="Password লিখুন" onkeydown="if(event.key==='Enter') submitOwnerLogin()">
+        </div>
+        <div class="login-error" id="login-error"></div>
+        <div class="modal-actions">
+            <button type="button" class="modal-btn-cancel" onclick="closeOwnerLoginModal()">বাতিল</button>
+            <button type="button" class="modal-btn-primary" id="modal-login-btn" onclick="submitOwnerLogin()">Login</button>
         </div>
     </div>
 </div>
 
-<div class="side-menu-backdrop" id="side-menu-backdrop" onclick="closeSideMenu()"></div>
-<aside class="side-menu-drawer" id="side-menu-drawer">
-    <div class="side-menu-header">
-        <span>Menu</span>
-        <button type="button" class="side-menu-close" onclick="closeSideMenu()">✕</button>
-    </div>
-    <div class="side-menu-list">
-        <button type="button" class="side-menu-item active" id="menu-dashboard-btn" onclick="openMenuRoute('dashboard')">📋 Dashboard</button>
-        <button type="button" class="side-menu-item" id="menu-add-fish-btn" onclick="openMenuRoute('add-fish')">➕ Add New Fish</button>
-        <button type="button" class="side-menu-item" id="menu-orders-btn" onclick="openMenuRoute('orders')">📦 Orders</button>
-        <button type="button" class="side-menu-item" id="menu-settings-btn" onclick="openMenuRoute('settings')">⚙️ Settings</button>
-        <button type="button" class="side-menu-item side-menu-logout" onclick="logoutOwner()">🚪 Logout</button>
-    </div>
-</aside>
-
-<div class="modal-backdrop" id="owner-login-modal">
+<!-- Customer Personal Orders Modal -->
+<div class="modal-backdrop" id="customer-orders-modal">
     <div class="modal-card">
-        <h3>🔑 Owner Login</h3>
-        <p id="login-subtitle" style="color:#94a3b8; font-size:13px; margin:0 0 8px; text-align:center;">Username এবং Password দিয়ে Owner Page-এ যান</p>
-
-        <div id="standard-login-form">
-            <div class="modal-field">
-                <label for="owner-username-input">Username</label>
-                <input type="text" id="owner-username-input" autocomplete="username" placeholder="Username লিখুন" onkeydown="if(event.key==='Enter') document.getElementById('owner-password-input').focus()">
-            </div>
-            <div class="modal-field">
-                <label for="owner-password-input">Password</label>
-                <div class="password-wrapper">
-                    <input type="password" id="owner-password-input" autocomplete="current-password" placeholder="Password লিখুন" onkeydown="if(event.key==='Enter') submitOwnerLogin()">
-                    <button type="button" class="toggle-password-btn" id="toggle-login-password-btn" aria-label="Show or hide password" onclick="togglePasswordVisibility('owner-password-input', 'toggle-login-password-btn')">👁️</button>
-                </div>
-            </div>
-            <div class="forgot-row">
-                <button type="button" class="forgot-link-btn" id="open-forgot-btn" onclick="toggleForgotLoginBox(true)">Forgot?</button>
-            </div>
-            <div class="modal-actions">
-                <button type="button" class="modal-btn-cancel" onclick="closeOwnerLoginModal()">বাতিল</button>
-                <button type="button" class="modal-btn-primary" id="modal-login-btn" onclick="submitOwnerLogin()">Login</button>
-            </div>
+        <h3>🛒 আপনার অর্ডারসমূহ</h3>
+        <p style="color:#4b5563; font-size:13px; margin:0 0 8px; text-align:center;">আপনি যে অর্ডারগুলো করেছেন তার বিস্তারিত</p>
+        <div class="customer-orders-list" id="customer-orders-list"></div>
+        <div class="modal-actions">
+            <button type="button" class="modal-btn-primary" onclick="closeCustomerOrdersModal()">বন্ধ করুন</button>
         </div>
-
-        <div class="forgot-box" id="forgot-login-box">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                <span style="font-size:13px; font-weight:700; color:#38bdf8;">📧 6-Digit Code Login</span>
-                <button type="button" class="forgot-link-btn" onclick="toggleForgotLoginBox(false)">← Login</button>
-            </div>
-            <label for="forgot-email-input">ইমেইল (Security Email)</label>
-            <div class="email-row">
-                <input type="text" id="forgot-email-input" class="locked-email-input" readonly>
-                <button type="button" class="send-otp-btn" id="forgot-send-otp-btn" onclick="sendSecurityOtp('forgot')">📨 Send Code</button>
-            </div>
-            <div class="modal-field">
-                <label for="forgot-otp-input">৬ সংখ্যার কোড দিন</label>
-                <input type="text" id="forgot-otp-input" class="otp-input" maxlength="6" inputmode="numeric" placeholder="------" onkeydown="if(event.key==='Enter') verifyOtpAndLogin()">
-            </div>
-            <div class="modal-actions">
-                <button type="button" class="modal-btn-cancel" onclick="closeOwnerLoginModal()">বাতিল</button>
-                <button type="button" class="modal-btn-primary" id="forgot-verify-login-btn" onclick="verifyOtpAndLogin()">Verify Code & Login</button>
-            </div>
-        </div>
-
-        <div class="login-error" id="login-error"></div>
-        <div class="login-status-msg" id="login-status-msg"></div>
     </div>
 </div>
 
 <script>
     const API_URL = "";
     const OWNER_SECURITY_EMAIL = "anandajana8487@gmail.com";
-    const AUTH_TOKEN_KEY = "fish_shop_owner_token";
-    const DEVICE_ID_KEY = "fish_shop_device_id";
+    const AUTH_KEY = "fish_shop_owner_unlocked";
     const VIEW_KEY = "fish_shop_active_view";
     const OWNER_SUBVIEW_KEY = "fish_shop_owner_subview";
     const DEFAULT_IMG = "https://commons.wikimedia.org/wiki/Special:FilePath/Labeo_rohita.JPG?width=250";
 
     let currentFishes = [];
-    let selectedQuantities = {};
-    let focusedFishId = null;
-    let selectedOrderIds = new Set();
     let lastSnapshot = "";
-    let isLoginModalPushed = false;
-    let isSideMenuPushed = false;
-    let savedScrollY = 0;
-    let pwLockTimer = null;
-    let otpLockTimer = null;
 
-    function getDeviceId() {
-        let devId = localStorage.getItem(DEVICE_ID_KEY);
-        if (!devId) {
-            devId = "dev_" + Math.random().toString(36).slice(2, 12) + "_" + Date.now().toString(36);
-            localStorage.setItem(DEVICE_ID_KEY, devId);
+    const CUSTOMER_SESSION_ID_KEY = "fish_shop_customer_session_id";
+    const CUSTOMER_PERSONAL_ORDERS_KEY = "fish_shop_personal_orders_data";
+
+    function getCustomerSessionId() {
+        let sid = localStorage.getItem(CUSTOMER_SESSION_ID_KEY);
+        if (!sid) {
+            sid = "cust_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 10);
+            localStorage.setItem(CUSTOMER_SESSION_ID_KEY, sid);
         }
-        return devId;
+        return sid;
     }
 
-    function getAuthToken() {
-        return sessionStorage.getItem(AUTH_TOKEN_KEY) || "";
-    }
-
-    function setAuthToken(token) {
-        if (token) {
-            sessionStorage.setItem(AUTH_TOKEN_KEY, token);
-        } else {
-            sessionStorage.removeItem(AUTH_TOKEN_KEY);
-        }
-    }
-
-    function isOwnerAuthenticated() {
-        return Boolean(getAuthToken());
-    }
-
-    function authHeaders(extraHeaders = {}) {
-        const token = getAuthToken();
-        const headers = { ...extraHeaders };
-        if (token) {
-            headers["Authorization"] = `Bearer ${token}`;
-        }
-        return headers;
-    }
-
-    async function handleUnauthorizedResponse(res) {
-        if (res.status === 401) {
-            setAuthToken("");
-            navigateToAppRoute("customer", "dashboard", "replace");
-            return true;
-        }
-        return false;
-    }
-
-    function extractApiError(data, fallbackMsg) {
-        if (!data || !data.detail) {
-            return { message: fallbackMsg, locked: false, retryAfter: 0 };
-        }
-        if (typeof data.detail === "string") {
-            return { message: data.detail, locked: false, retryAfter: 0 };
-        }
-        return {
-            message: data.detail.message || fallbackMsg,
-            locked: Boolean(data.detail.locked),
-            retryAfter: Number(data.detail.retry_after || 0)
-        };
-    }
-
-    function formatCountdown(seconds) {
-        const s = Math.max(1, Math.ceil(seconds));
-        const mins = Math.floor(s / 60);
-        const secs = s % 60;
-        return mins > 0 ? `${mins} মিনিট ${secs} সেকেন্ড` : `${secs} সেকেন্ড`;
-    }
-
-    function setPasswordFormLocked(locked, remainingSeconds = 0) {
-        const userEl = document.getElementById("owner-username-input");
-        const passEl = document.getElementById("owner-password-input");
-        const toggleBtn = document.getElementById("toggle-login-password-btn");
-        const loginBtn = document.getElementById("modal-login-btn");
-        const errEl = document.getElementById("login-error");
-
-        if (userEl) userEl.disabled = locked;
-        if (passEl) passEl.disabled = locked;
-        if (toggleBtn) toggleBtn.disabled = locked;
-        if (loginBtn) loginBtn.disabled = locked;
-
-        if (!locked) {
-            if (pwLockTimer) {
-                clearInterval(pwLockTimer);
-                pwLockTimer = null;
-            }
-            return;
-        }
-
-        let rem = Math.max(1, Math.ceil(remainingSeconds));
-        const renderPwMsg = () => {
-            if (errEl && !document.getElementById("forgot-login-box")?.classList.contains("show")) {
-                errEl.textContent = `🔒 ৩ বার ভুল Username/Password দেওয়া হয়েছে! ${formatCountdown(rem)} পর্যন্ত Username ও Password এন্ট্রি এবং Login বন্ধ থাকবে।`;
-            }
-        };
-
-        renderPwMsg();
-        if (pwLockTimer) clearInterval(pwLockTimer);
-        pwLockTimer = setInterval(() => {
-            rem -= 1;
-            if (rem <= 0) {
-                clearInterval(pwLockTimer);
-                pwLockTimer = null;
-                setPasswordFormLocked(false);
-                if (errEl && !document.getElementById("forgot-login-box")?.classList.contains("show")) {
-                    errEl.textContent = "";
-                }
-                return;
-            }
-            renderPwMsg();
-        }, 1000);
-    }
-
-    function setOtpFormsLocked(locked, remainingSeconds = 0) {
-        const forgotSendBtn = document.getElementById("forgot-send-otp-btn");
-        const forgotOtpInput = document.getElementById("forgot-otp-input");
-        const forgotVerifyBtn = document.getElementById("forgot-verify-login-btn");
-        const loginErrEl = document.getElementById("login-error");
-        const loginStatusEl = document.getElementById("login-status-msg");
-
-        const settingSendBtn = document.getElementById("send-otp-btn");
-        const settingOtpInput = document.getElementById("setting-otp");
-        const settingUserInput = document.getElementById("setting-username");
-        const settingPassInput = document.getElementById("setting-password");
-        const settingToggleBtn = document.getElementById("toggle-setting-password-btn");
-        const settingVerifyBtn = document.getElementById("verify-update-btn");
-        const otpSendMsgEl = document.getElementById("otp-send-msg");
-        const settingsMsgEl = document.getElementById("settings-msg");
-
-        [
-            forgotSendBtn, forgotOtpInput, forgotVerifyBtn,
-            settingSendBtn, settingOtpInput, settingUserInput,
-            settingPassInput, settingToggleBtn, settingVerifyBtn
-        ].forEach(el => {
-            if (el) el.disabled = locked;
-        });
-
-        if (!locked) {
-            if (otpLockTimer) {
-                clearInterval(otpLockTimer);
-                otpLockTimer = null;
-            }
-            return;
-        }
-
-        let rem = Math.max(1, Math.ceil(remainingSeconds));
-        const renderOtpMsg = () => {
-            const msg = `🔒 OTP ২ বার ভুল দেওয়া হয়েছে! ${formatCountdown(rem)} পর্যন্ত ইমেইলে OTP পাঠানো ও কোড এন্ট্রি বন্ধ থাকবে।`;
-            if (loginErrEl && document.getElementById("forgot-login-box")?.classList.contains("show")) {
-                loginErrEl.textContent = msg;
-            }
-            if (loginStatusEl && document.getElementById("forgot-login-box")?.classList.contains("show")) {
-                loginStatusEl.textContent = "";
-            }
-            if (otpSendMsgEl) {
-                otpSendMsgEl.style.color = "#f87171";
-                otpSendMsgEl.textContent = msg;
-            }
-            if (settingsMsgEl) {
-                settingsMsgEl.style.color = "#f87171";
-                settingsMsgEl.textContent = msg;
-            }
-        };
-
-        renderOtpMsg();
-        if (otpLockTimer) clearInterval(otpLockTimer);
-        otpLockTimer = setInterval(() => {
-            rem -= 1;
-            if (rem <= 0) {
-                clearInterval(otpLockTimer);
-                otpLockTimer = null;
-                setOtpFormsLocked(false);
-                if (loginErrEl && document.getElementById("forgot-login-box")?.classList.contains("show")) {
-                    loginErrEl.textContent = "";
-                }
-                if (otpSendMsgEl) otpSendMsgEl.textContent = "";
-                if (settingsMsgEl) settingsMsgEl.textContent = "";
-                return;
-            }
-            renderOtpMsg();
-        }, 1000);
-    }
-
-    async function syncLockStatusFromServer() {
+    function getPersonalCustomerOrders() {
+        const mySid = getCustomerSessionId();
         try {
-            const res = await fetch(`${API_URL}/owner/lock-status?device_id=${encodeURIComponent(getDeviceId())}&t=${Date.now()}`, {
-                cache: "no-store"
-            });
-            if (!res.ok) return;
-            const st = await res.json();
-            if (st.password_locked && st.password_retry_after > 0) {
-                setPasswordFormLocked(true, st.password_retry_after);
-            } else {
-                setPasswordFormLocked(false);
-            }
-            if (st.otp_locked && st.otp_retry_after > 0) {
-                setOtpFormsLocked(true, st.otp_retry_after);
-            } else {
-                setOtpFormsLocked(false);
-            }
-        } catch (e) {
-            // ignore network hiccup
+            const raw = localStorage.getItem(CUSTOMER_PERSONAL_ORDERS_KEY);
+            const list = raw ? JSON.parse(raw) : [];
+            if (!Array.isArray(list)) return [];
+            return list.filter(o => o && o.customer_session_id === mySid);
+        } catch (err) {
+            return [];
         }
     }
 
-    function lockPageScroll(lock) {
-        const htmlEl = document.documentElement;
-        const bodyEl = document.body;
+    function savePersonalCustomerOrder(orderEntry) {
+        const mySid = getCustomerSessionId();
+        let all = [];
+        try {
+            const raw = localStorage.getItem(CUSTOMER_PERSONAL_ORDERS_KEY);
+            const parsed = raw ? JSON.parse(raw) : [];
+            if (Array.isArray(parsed)) all = parsed;
+        } catch (err) {
+            all = [];
+        }
+        all.unshift({
+            order_id: orderEntry.order_id || ("ORD-" + Date.now().toString().slice(-6)),
+            customer_session_id: mySid,
+            customer_name: orderEntry.customer_name,
+            customer_phone: orderEntry.customer_phone,
+            fish_name: orderEntry.fish_name,
+            unit_price: orderEntry.unit_price,
+            quantity: orderEntry.quantity,
+            total_price: orderEntry.total_price,
+            source: orderEntry.source || "Smartphone App",
+            message: orderEntry.message || "",
+            created_at: orderEntry.created_at
+        });
+        localStorage.setItem(CUSTOMER_PERSONAL_ORDERS_KEY, JSON.stringify(all.slice(0, 100)));
+        refreshOrderCountBadge();
+        renderCustomerOrdersList();
+    }
 
-        if (lock) {
-            if (bodyEl.classList.contains("menu-locked")) return;
-            savedScrollY = window.scrollY || window.pageYOffset || 0;
-            htmlEl.classList.add("menu-locked");
-            bodyEl.classList.add("menu-locked");
-            bodyEl.style.top = `-${savedScrollY}px`;
+    function refreshOrderCountBadge() {
+        const badge = document.getElementById("order-corner-badge");
+        if (!badge) return;
+        const count = getPersonalCustomerOrders().length;
+        badge.textContent = String(count);
+        if (count > 0) {
+            badge.classList.add("show");
         } else {
-            if (!bodyEl.classList.contains("menu-locked")) return;
-            htmlEl.classList.remove("menu-locked");
-            bodyEl.classList.remove("menu-locked");
-            bodyEl.style.top = "";
-            window.scrollTo(0, savedScrollY);
+            badge.classList.remove("show");
         }
     }
 
-    function attachMenuScrollGuards() {
-        const backdrop = document.getElementById("side-menu-backdrop");
-        const drawer = document.getElementById("side-menu-drawer");
-
-        if (backdrop) {
-            backdrop.addEventListener("wheel", (e) => {
-                e.preventDefault();
-            }, { passive: false });
-            backdrop.addEventListener("touchmove", (e) => {
-                e.preventDefault();
-            }, { passive: false });
-        }
-
-        if (drawer) {
-            drawer.addEventListener("wheel", (e) => {
-                if (drawer.scrollHeight <= drawer.clientHeight) {
-                    e.preventDefault();
-                }
-            }, { passive: false });
-
-            drawer.addEventListener("touchmove", (e) => {
-                if (drawer.scrollHeight <= drawer.clientHeight) {
-                    e.preventDefault();
-                }
-            }, { passive: false });
-        }
-    }
-
-    function maskEmailId(email) {
-        if (!email || !email.includes("@")) return email || "";
-        const [localPart, domainPart] = email.split("@");
-        const firstChar = localPart.slice(0, 1);
-        const lastChar = localPart.length > 1 ? localPart.slice(-1) : "";
-        const starCount = Math.max(1, localPart.length - 2);
-        const maskedLocal = `${firstChar}${"*".repeat(starCount)}${lastChar}`;
-
-        const domainParts = domainPart.split(".");
-        const domainName = domainParts[0] || "";
-        const domainExt = domainParts.slice(1).join(".");
-        const maskedDomainName = domainName.length > 1 ? domainName.slice(0, -1) : domainName;
-        const maskedDomain = domainExt ? `${maskedDomainName}.${domainExt}` : maskedDomainName;
-
-        return `${maskedLocal}@${maskedDomain}`;
-    }
-
-    function applyMaskedEmailDisplays() {
-        const masked = maskEmailId(OWNER_SECURITY_EMAIL);
-        const settingEmailEl = document.getElementById("setting-email");
-        const forgotEmailEl = document.getElementById("forgot-email-input");
-        if (settingEmailEl) settingEmailEl.value = masked;
-        if (forgotEmailEl) forgotEmailEl.value = masked;
-    }
-
-    function togglePasswordVisibility(inputId, btnId) {
-        const input = document.getElementById(inputId);
-        const btn = document.getElementById(btnId);
-        if (!input || !btn || input.disabled) return;
-        if (input.type === "password") {
-            input.type = "text";
-            btn.textContent = "🙈";
-        } else {
-            input.type = "password";
-            btn.textContent = "👁️";
-        }
-    }
-
-    function resetPasswordField(inputId, btnId) {
-        const input = document.getElementById(inputId);
-        const btn = document.getElementById(btnId);
-        if (input) {
-            input.value = "";
-            input.type = "password";
-        }
-        if (btn) {
-            btn.textContent = "👁️";
-        }
-    }
-
-    function initDev3Motion() {
-        if (typeof gsap === "undefined") return;
-        gsap.from("#main-container", {
-            y: 22,
-            opacity: 0,
-            duration: 0.65,
-            ease: "power3.out",
-            clearProps: "transform"
-        });
-        gsap.to(".orb-cyan", {
-            x: 32,
-            y: 24,
-            duration: 6.5,
-            repeat: -1,
-            yoyo: true,
-            ease: "sine.inOut"
-        });
-        gsap.to(".orb-violet", {
-            x: -36,
-            y: -28,
-            duration: 7.5,
-            repeat: -1,
-            yoyo: true,
-            ease: "sine.inOut"
-        });
-    }
-
-    function animateFishCards() {
-        if (typeof gsap === "undefined") return;
-        gsap.from(".fish-card", {
-            y: 14,
-            opacity: 0,
-            duration: 0.45,
-            stagger: 0.05,
-            ease: "power2.out",
-            clearProps: "transform"
-        });
-    }
-
-    function getHashForState(mode, subview) {
-        if (mode === "owner") {
-            if (subview === "add-fish") return "#owner-add-fish";
-            if (subview === "orders") return "#owner-orders";
-            if (subview === "settings") return "#owner-settings";
-            return "#owner-dashboard";
-        }
-        return "#customer";
-    }
-
-    function navigateToAppRoute(mode, subview = "dashboard", historyAction = "push") {
-        lockPageScroll(false);
-        const isLoggedIn = isOwnerAuthenticated();
-        const effectiveMode = (isLoggedIn && mode === "owner") ? "owner" : "customer";
-        const effectiveSubview = effectiveMode === "owner" ? (subview || "dashboard") : "dashboard";
-
-        sessionStorage.setItem(VIEW_KEY, effectiveMode);
-        sessionStorage.setItem(OWNER_SUBVIEW_KEY, effectiveSubview);
-
-        const stateObj = {
-            appView: effectiveMode,
-            ownerSubview: effectiveSubview
-        };
-        const targetHash = getHashForState(effectiveMode, effectiveSubview);
-
-        if (historyAction === "push") {
-            const currentState = history.state || {};
-            if (currentState.appView !== effectiveMode || currentState.ownerSubview !== effectiveSubview) {
-                history.pushState(stateObj, "", targetHash);
-            }
-        } else if (historyAction === "replace") {
-            history.replaceState(stateObj, "", targetHash);
-        }
-
-        renderPageMode(effectiveMode, effectiveSubview);
-    }
-
-    window.addEventListener("popstate", (event) => {
-        const loginModal = document.getElementById("owner-login-modal");
-        if (loginModal && loginModal.classList.contains("show")) {
-            isLoginModalPushed = false;
-            resetPasswordField("owner-password-input", "toggle-login-password-btn");
-            loginModal.classList.remove("show");
+    function renderCustomerOrdersList() {
+        const container = document.getElementById("customer-orders-list");
+        if (!container) return;
+        const myOrders = getPersonalCustomerOrders();
+        if (myOrders.length === 0) {
+            container.innerHTML = `<div class="customer-order-empty">আপনি এখনো কোনো অর্ডার করেননি। অর্ডার করলে এখানে বিস্তারিত দেখা যাবে।</div>`;
             return;
         }
+        container.innerHTML = myOrders.map((o, i) => `
+            <div class="customer-order-item">
+                <div class="customer-order-head">
+                    <span>#${myOrders.length - i} • 🐟 ${o.fish_name} (${o.quantity} কেজি)</span>
+                    <span>₹${o.total_price}</span>
+                </div>
+                <div class="customer-order-body">
+                    <div><strong>অর্ডার আইডি:</strong> ${o.order_id}</div>
+                    <div><strong>কাস্টমার নাম:</strong> ${o.customer_name}</div>
+                    <div><strong>মোবাইল নম্বর:</strong> ${o.customer_phone}</div>
+                    <div><strong>মাছ ও পরিমাণ:</strong> ${o.fish_name} — ${o.quantity} কেজি</div>
+                    ${o.unit_price ? `<div><strong>প্রতি কেজি দাম:</strong> ₹${o.unit_price} / কেজি</div>` : ""}
+                    <div><strong>মোট দাম:</strong> ₹${o.total_price}</div>
+                    <div><strong>মাধ্যম:</strong> ${o.source}</div>
+                    <div><strong>সময়:</strong> ${o.created_at}</div>
+                    ${o.message ? `<div><strong>বার্তা:</strong> ${o.message}</div>` : ""}
+                </div>
+            </div>
+        `).join("");
+    }
 
-        const sideDrawer = document.getElementById("side-menu-drawer");
-        if (sideDrawer && sideDrawer.classList.contains("open")) {
-            isSideMenuPushed = false;
-            document.getElementById("side-menu-backdrop").classList.remove("show");
-            sideDrawer.classList.remove("open");
-            lockPageScroll(false);
-            return;
-        }
+    function openCustomerOrdersModal() {
+        renderCustomerOrdersList();
+        document.getElementById("customer-orders-modal").classList.add("show");
+    }
 
-        const state = event.state;
-        const isLoggedIn = isOwnerAuthenticated();
-
-        if (state && state.appView === "owner" && isLoggedIn) {
-            sessionStorage.setItem(VIEW_KEY, "owner");
-            sessionStorage.setItem(OWNER_SUBVIEW_KEY, state.ownerSubview || "dashboard");
-            renderPageMode("owner", state.ownerSubview || "dashboard");
-        } else {
-            sessionStorage.setItem(VIEW_KEY, "customer");
-            sessionStorage.setItem(OWNER_SUBVIEW_KEY, "dashboard");
-            renderPageMode("customer", "dashboard");
-        }
-    });
+    function closeCustomerOrdersModal() {
+        document.getElementById("customer-orders-modal").classList.remove("show");
+    }
 
     function openSideMenu() {
-        lockPageScroll(true);
         document.getElementById("side-menu-backdrop").classList.add("show");
         document.getElementById("side-menu-drawer").classList.add("open");
-        if (!isSideMenuPushed) {
-            isSideMenuPushed = true;
-            const currentState = history.state || { appView: "owner", ownerSubview: "dashboard" };
-            history.pushState({ ...currentState, overlay: "sideMenu" }, "", window.location.hash || "#owner-dashboard");
-        }
     }
 
-    function closeSideMenu(fromUserAction = true) {
+    function closeSideMenu() {
         document.getElementById("side-menu-backdrop").classList.remove("show");
         document.getElementById("side-menu-drawer").classList.remove("open");
-        lockPageScroll(false);
-        if (fromUserAction && isSideMenuPushed) {
-            isSideMenuPushed = false;
-            history.back();
-        }
     }
 
     async function loadOwnerSettingsData() {
-        applyMaskedEmailDisplays();
+        document.getElementById("setting-email").value = OWNER_SECURITY_EMAIL;
         try {
-            const res = await fetch(`${API_URL}/owner/settings?t=${Date.now()}`, {
-                cache: "no-store",
-                headers: authHeaders()
-            });
-            if (await handleUnauthorizedResponse(res)) return;
+            const res = await fetch(`${API_URL}/owner/settings?t=${Date.now()}`, { cache: "no-store" });
             if (!res.ok) return;
             const data = await res.json();
             document.getElementById("setting-username").value = data.username || "owner";
@@ -1798,68 +1051,52 @@
         }
     }
 
-    async function applyOwnerSubView(subview) {
-        const dashView = document.getElementById("owner-dashboard-view");
-        const addFishView = document.getElementById("owner-add-fish-view");
-        const ordersView = document.getElementById("owner-orders-view");
-        const settingsView = document.getElementById("owner-settings-view");
-
+    function showOwnerSubView(subview) {
+        const settingsCard = document.getElementById("owner-settings-card");
+        const dashboardSections = document.getElementById("owner-main-sections");
         const dashBtn = document.getElementById("menu-dashboard-btn");
-        const addFishBtn = document.getElementById("menu-add-fish-btn");
-        const ordersBtn = document.getElementById("menu-orders-btn");
         const setBtn = document.getElementById("menu-settings-btn");
         const pageTitle = document.getElementById("main-page-title");
 
-        [dashView, addFishView, ordersView, settingsView].forEach(v => v.classList.remove("show"));
-        [dashBtn, addFishBtn, ordersBtn, setBtn].forEach(b => b.classList.remove("active"));
+        sessionStorage.setItem(OWNER_SUBVIEW_KEY, subview);
 
-        if (subview === "add-fish") {
-            addFishView.classList.add("show");
-            addFishBtn.classList.add("active");
-            pageTitle.textContent = "➕ Add New Fish";
-        } else if (subview === "orders") {
-            ordersView.classList.add("show");
-            ordersBtn.classList.add("active");
-            pageTitle.textContent = "📦 Orders";
-            loadOrders();
-        } else if (subview === "settings") {
+        if (subview === "settings") {
             document.getElementById("setting-otp").value = "";
-            resetPasswordField("setting-password", "toggle-setting-password-btn");
+            document.getElementById("setting-password").value = "";
             document.getElementById("otp-send-msg").textContent = "";
             document.getElementById("settings-msg").textContent = "";
-            settingsView.classList.add("show");
+            loadOwnerSettingsData();
+
+            dashboardSections.classList.add("hidden");
+            settingsCard.classList.add("show");
             setBtn.classList.add("active");
+            dashBtn.classList.remove("active");
             pageTitle.textContent = "⚙️ Owner Settings";
-            await loadOwnerSettingsData();
-            await syncLockStatusFromServer();
         } else {
-            dashView.classList.add("show");
+            settingsCard.classList.remove("show");
+            dashboardSections.classList.remove("hidden");
             dashBtn.classList.add("active");
+            setBtn.classList.remove("active");
             pageTitle.textContent = "Owner Dashboard";
             loadAdminFishes();
+            loadOrders();
         }
     }
 
-    function openMenuRoute(subview) {
-        document.getElementById("side-menu-backdrop").classList.remove("show");
-        document.getElementById("side-menu-drawer").classList.remove("open");
-        lockPageScroll(false);
-        if (isSideMenuPushed) {
-            isSideMenuPushed = false;
-            navigateToAppRoute("owner", subview, "replace");
-        } else {
-            navigateToAppRoute("owner", subview, "push");
-        }
+    function openDashboardFromMenu() {
+        closeSideMenu();
+        showOwnerSubView("dashboard");
     }
 
-    async function sendSecurityOtp(context = "settings") {
-        const isForgot = context === "forgot";
-        const btn = document.getElementById(isForgot ? "forgot-send-otp-btn" : "send-otp-btn");
-        const msgEl = document.getElementById(isForgot ? "login-status-msg" : "otp-send-msg");
-        const errEl = document.getElementById("login-error");
-        const maskedEmail = maskEmailId(OWNER_SECURITY_EMAIL);
+    function openSettingsFromMenu() {
+        closeSideMenu();
+        showOwnerSubView("settings");
+    }
 
-        if (isForgot && errEl) errEl.textContent = "";
+    async function sendSecurityOtp() {
+        const btn = document.getElementById("send-otp-btn");
+        const msgEl = document.getElementById("otp-send-msg");
+
         btn.disabled = true;
         btn.textContent = "পাঠানো হচ্ছে...";
         msgEl.textContent = "";
@@ -1867,126 +1104,24 @@
         try {
             const res = await fetch(`${API_URL}/owner/send-otp`, {
                 method: "POST",
-                headers: authHeaders({ "Content-Type": "application/json" }),
-                body: JSON.stringify({ email: OWNER_SECURITY_EMAIL, device_id: getDeviceId() })
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email: OWNER_SECURITY_EMAIL })
             });
             const data = await res.json();
             if (!res.ok) {
-                const errInfo = extractApiError(data, "কোড পাঠানো যায়নি");
-                if (errInfo.locked) {
-                    setOtpFormsLocked(true, errInfo.retryAfter);
-                } else {
-                    msgEl.style.color = "#f87171";
-                    msgEl.textContent = "❌ " + errInfo.message;
-                }
+                msgEl.style.color = "#dc2626";
+                msgEl.textContent = "❌ " + (data.detail || "কোড পাঠানো যায়নি");
                 return;
             }
-            msgEl.style.color = "#4ade80";
-            msgEl.textContent = data.message || `✅ ${maskedEmail} ইমেইলে ৬ সংখ্যার কোড পাঠানো হয়েছে।`;
-            const targetOtpInput = document.getElementById(isForgot ? "forgot-otp-input" : "setting-otp");
-            if (targetOtpInput && !targetOtpInput.disabled) targetOtpInput.focus();
+            msgEl.style.color = "#1e7e34";
+            msgEl.textContent = data.message;
+            document.getElementById("setting-otp").focus();
         } catch (err) {
-            msgEl.style.color = "#f87171";
+            msgEl.style.color = "#dc2626";
             msgEl.textContent = "❌ সার্ভারের সাথে কানেক্ট করা যাচ্ছে না।";
         } finally {
-            if (!otpLockTimer) btn.disabled = false;
-            btn.textContent = isForgot ? "📨 Send Code" : "📨 Send 6-Digit Code";
-        }
-    }
-
-    async function toggleForgotLoginBox(showForgot) {
-        const stdForm = document.getElementById("standard-login-form");
-        const forgotBox = document.getElementById("forgot-login-box");
-        const subtitle = document.getElementById("login-subtitle");
-        const errEl = document.getElementById("login-error");
-        const statusEl = document.getElementById("login-status-msg");
-        const maskedEmail = maskEmailId(OWNER_SECURITY_EMAIL);
-
-        errEl.textContent = "";
-        statusEl.textContent = "";
-
-        if (showForgot) {
-            stdForm.style.display = "none";
-            forgotBox.classList.add("show");
-            subtitle.textContent = `${maskedEmail} ইমেইলে ৬ সংখ্যার কোড পাঠিয়ে লগইন করুন`;
-            applyMaskedEmailDisplays();
-            document.getElementById("forgot-otp-input").value = "";
-            await syncLockStatusFromServer();
-            const forgotOtpEl = document.getElementById("forgot-otp-input");
-            if (forgotOtpEl && !forgotOtpEl.disabled) {
-                setTimeout(() => forgotOtpEl.focus(), 60);
-            }
-        } else {
-            forgotBox.classList.remove("show");
-            stdForm.style.display = "block";
-            subtitle.textContent = "Username এবং Password দিয়ে Owner Page-এ যান";
-            await syncLockStatusFromServer();
-            const userEl = document.getElementById("owner-username-input");
-            if (userEl && !userEl.disabled) {
-                setTimeout(() => userEl.focus(), 60);
-            }
-        }
-    }
-
-    async function verifyOtpAndLogin() {
-        const otpVal = document.getElementById("forgot-otp-input").value.trim();
-        const errEl = document.getElementById("login-error");
-        const statusEl = document.getElementById("login-status-msg");
-        const btn = document.getElementById("forgot-verify-login-btn");
-
-        errEl.textContent = "";
-        statusEl.textContent = "";
-
-        if (!otpVal) {
-            errEl.textContent = "❌ অনুগ্রহ করে ইমেইলে আসা ৬ সংখ্যার কোড দিন।";
-            return;
-        }
-
-        btn.disabled = true;
-        btn.textContent = "ভেরিফাই হচ্ছে...";
-
-        try {
-            const res = await fetch(`${API_URL}/owner/verify-otp-login`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    email: OWNER_SECURITY_EMAIL,
-                    otp_code: otpVal,
-                    device_id: getDeviceId()
-                })
-            });
-
-            const data = await res.json();
-
-            if (!res.ok) {
-                const errInfo = extractApiError(data, "ভুল বা মেয়াদোত্তীর্ণ ৬ সংখ্যার কোড!");
-                if (errInfo.locked) {
-                    document.getElementById("forgot-otp-input").value = "";
-                    setOtpFormsLocked(true, errInfo.retryAfter);
-                } else {
-                    errEl.textContent = "❌ " + errInfo.message;
-                }
-                return;
-            }
-
-            if (data.token) setAuthToken(data.token);
-            setOtpFormsLocked(false);
-            setPasswordFormLocked(false);
-            document.getElementById("forgot-otp-input").value = "";
-            resetPasswordField("owner-password-input", "toggle-login-password-btn");
-            document.getElementById("owner-login-modal").classList.remove("show");
-
-            if (isLoginModalPushed) {
-                isLoginModalPushed = false;
-                navigateToAppRoute("owner", "dashboard", "replace");
-            } else {
-                navigateToAppRoute("owner", "dashboard", "push");
-            }
-        } catch (err) {
-            errEl.textContent = "❌ সার্ভারের সাথে কানেক্ট করা যাচ্ছে না।";
-        } finally {
-            if (!otpLockTimer) btn.disabled = false;
-            btn.textContent = "Verify Code & Login";
+            btn.disabled = false;
+            btn.textContent = "📨 Send 6-Digit Code";
         }
     }
 
@@ -1998,7 +1133,7 @@
         const msgEl = document.getElementById("settings-msg");
 
         if (!otpVal || !newUser || !newPass) {
-            msgEl.style.color = "#f87171";
+            msgEl.style.color = "#dc2626";
             msgEl.textContent = "❌ ৬ সংখ্যার কোড, নতুন Username ও Password সবগুলো দিন।";
             return;
         }
@@ -2009,90 +1144,52 @@
         try {
             const res = await fetch(`${API_URL}/owner/verify-update-credentials`, {
                 method: "POST",
-                headers: authHeaders({ "Content-Type": "application/json" }),
+                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     email: OWNER_SECURITY_EMAIL,
                     otp_code: otpVal,
                     new_username: newUser,
-                    new_password: newPass,
-                    device_id: getDeviceId()
+                    new_password: newPass
                 })
             });
-            if (await handleUnauthorizedResponse(res)) return;
             const data = await res.json();
             if (!res.ok) {
-                const errInfo = extractApiError(data, "ভেরিফিকেশন ব্যর্থ হয়েছে।");
-                if (errInfo.locked) {
-                    document.getElementById("setting-otp").value = "";
-                    setOtpFormsLocked(true, errInfo.retryAfter);
-                } else {
-                    msgEl.style.color = "#f87171";
-                    msgEl.textContent = "❌ " + errInfo.message;
-                }
+                msgEl.style.color = "#dc2626";
+                msgEl.textContent = data.detail || "❌ ভেরিফিকেশন ব্যর্থ হয়েছে।";
                 return;
             }
-            setOtpFormsLocked(false);
-            msgEl.style.color = "#4ade80";
+            msgEl.style.color = "#1e7e34";
             msgEl.textContent = data.message;
             document.getElementById("setting-otp").value = "";
-            resetPasswordField("setting-password", "toggle-setting-password-btn");
+            document.getElementById("setting-password").value = "";
         } catch (err) {
-            msgEl.style.color = "#f87171";
+            msgEl.style.color = "#dc2626";
             msgEl.textContent = "❌ সার্ভার এরর: " + err.message;
         } finally {
-            if (!otpLockTimer) btn.disabled = false;
+            btn.disabled = false;
             btn.textContent = "✅ Verify Code & Update Password";
         }
     }
 
-    async function openOwnerLoginModal() {
-        applyMaskedEmailDisplays();
+    function openOwnerLoginModal() {
         document.getElementById("login-error").textContent = "";
-        document.getElementById("login-status-msg").textContent = "";
-
-        const stdForm = document.getElementById("standard-login-form");
-        const forgotBox = document.getElementById("forgot-login-box");
-        const subtitle = document.getElementById("login-subtitle");
-        forgotBox.classList.remove("show");
-        stdForm.style.display = "block";
-        subtitle.textContent = "Username এবং Password দিয়ে Owner Page-এ যান";
-
         const userInput = document.getElementById("owner-username-input");
+        const passInput = document.getElementById("owner-password-input");
         userInput.value = "";
-        resetPasswordField("owner-password-input", "toggle-login-password-btn");
+        passInput.value = "";
         document.getElementById("owner-login-modal").classList.add("show");
-
-        if (!isLoginModalPushed) {
-            isLoginModalPushed = true;
-            history.pushState({ appView: "customer", ownerSubview: "dashboard", overlay: "loginModal" }, "", "#login");
-        }
-        await syncLockStatusFromServer();
-        if (!userInput.disabled) {
-            setTimeout(() => userInput.focus(), 80);
-        }
+        setTimeout(() => userInput.focus(), 80);
     }
 
-    function closeOwnerLoginModal(fromUserAction = true) {
-        resetPasswordField("owner-password-input", "toggle-login-password-btn");
-        document.getElementById("forgot-otp-input").value = "";
-        document.getElementById("login-error").textContent = "";
-        document.getElementById("login-status-msg").textContent = "";
+    function closeOwnerLoginModal() {
         document.getElementById("owner-login-modal").classList.remove("show");
-        if (fromUserAction && isLoginModalPushed) {
-            isLoginModalPushed = false;
-            history.back();
-        }
     }
 
     async function submitOwnerLogin() {
         const username = document.getElementById("owner-username-input").value.trim();
         const password = document.getElementById("owner-password-input").value.trim();
         const errEl = document.getElementById("login-error");
-        const statusEl = document.getElementById("login-status-msg");
         const btn = document.getElementById("modal-login-btn");
-
-        errEl.textContent = "";
-        statusEl.textContent = "";
 
         if (!username || !password) {
             errEl.textContent = "❌ Username এবং Password দিন।";
@@ -2104,56 +1201,41 @@
             const res = await fetch(`${API_URL}/owner/login`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ username, password, device_id: getDeviceId() })
+                body: JSON.stringify({ username, password })
             });
             const data = await res.json();
             if (!res.ok) {
-                const errInfo = extractApiError(data, "ভুল Username বা Password!");
-                if (errInfo.locked) {
-                    document.getElementById("owner-username-input").value = "";
-                    resetPasswordField("owner-password-input", "toggle-login-password-btn");
-                    setPasswordFormLocked(true, errInfo.retryAfter);
-                } else {
-                    errEl.textContent = "❌ " + errInfo.message;
-                }
+                errEl.textContent = "❌ " + (data.detail || "ভুল Username বা Password!");
                 return;
             }
-            if (data.token) setAuthToken(data.token);
-            setPasswordFormLocked(false);
-            resetPasswordField("owner-password-input", "toggle-login-password-btn");
-            document.getElementById("owner-login-modal").classList.remove("show");
-
-            if (isLoginModalPushed) {
-                isLoginModalPushed = false;
-                navigateToAppRoute("owner", "dashboard", "replace");
-            } else {
-                navigateToAppRoute("owner", "dashboard", "push");
-            }
+            sessionStorage.setItem(AUTH_KEY, "true");
+            sessionStorage.setItem(VIEW_KEY, "owner");
+            sessionStorage.setItem(OWNER_SUBVIEW_KEY, "dashboard");
+            closeOwnerLoginModal();
+            setPageMode("owner");
         } catch (err) {
             errEl.textContent = "❌ সার্ভারের সাথে কানেক্ট করা যাচ্ছে না।";
         } finally {
-            if (!pwLockTimer) btn.disabled = false;
+            btn.disabled = false;
         }
     }
 
     function backToCustomerPage() {
-        document.getElementById("side-menu-backdrop").classList.remove("show");
-        document.getElementById("side-menu-drawer").classList.remove("open");
-        isSideMenuPushed = false;
-        navigateToAppRoute("customer", "dashboard", "push");
+        closeSideMenu();
+        sessionStorage.setItem(VIEW_KEY, "customer");
+        setPageMode("customer");
     }
 
-    function logoutOwner() {
-        document.getElementById("side-menu-backdrop").classList.remove("show");
-        document.getElementById("side-menu-drawer").classList.remove("open");
-        isSideMenuPushed = false;
-        setAuthToken("");
-        navigateToAppRoute("customer", "dashboard", "replace");
+    function lockOwnerPage() {
+        closeSideMenu();
+        sessionStorage.removeItem(AUTH_KEY);
+        sessionStorage.setItem(VIEW_KEY, "customer");
+        sessionStorage.setItem(OWNER_SUBVIEW_KEY, "dashboard");
+        setPageMode("customer");
     }
 
-    function renderPageMode(mode, subview = "dashboard") {
-        lockPageScroll(false);
-        const isLoggedIn = isOwnerAuthenticated();
+    function setPageMode(mode) {
+        const isLoggedIn = sessionStorage.getItem(AUTH_KEY) === "true";
         const showOwnerOnly = isLoggedIn && mode === "owner";
 
         const customerView = document.getElementById("customer-view");
@@ -2161,6 +1243,7 @@
         const menuBtn = document.getElementById("owner-menu-btn");
         const loginBtn = document.getElementById("corner-login-btn");
         const backBtn = document.getElementById("corner-back-btn");
+        const lockBtn = document.getElementById("corner-lock-btn");
         const pageTitle = document.getElementById("main-page-title");
 
         if (showOwnerOnly) {
@@ -2169,7 +1252,9 @@
             menuBtn.style.display = "inline-flex";
             loginBtn.style.display = "none";
             backBtn.style.display = "inline-flex";
-            applyOwnerSubView(subview);
+            lockBtn.style.display = "inline-flex";
+            const savedSubView = sessionStorage.getItem(OWNER_SUBVIEW_KEY) || "dashboard";
+            showOwnerSubView(savedSubView);
             window.scrollTo({ top: 0, behavior: "smooth" });
         } else {
             customerView.classList.remove("hidden");
@@ -2177,144 +1262,73 @@
             menuBtn.style.display = "none";
             loginBtn.style.display = "inline-flex";
             backBtn.style.display = "none";
-            pageTitle.textContent = "🐟 Ananda Fish Shop";
+            lockBtn.style.display = isLoggedIn ? "inline-flex" : "none";
+            pageTitle.textContent = "🐟 তাজা মাছের দোকান";
             loadFishes(true);
             window.scrollTo({ top: 0, behavior: "smooth" });
         }
     }
 
-    function selectFishToOrderSection(fishId) {
-        const fish = currentFishes.find(f => f.id === fishId);
-        if (!fish) return;
-
-        focusedFishId = fishId;
-        syncMultiFishUI();
-
-        const targetRow = document.getElementById(`multi-row-${fishId}`);
-        const targetQtyInput = document.getElementById(`multi-qty-${fishId}`);
-        const orderTitle = document.getElementById("order-section-title");
-
-        if (targetRow) {
-            targetRow.scrollIntoView({ behavior: "smooth", block: "center" });
-        } else if (orderTitle) {
-            orderTitle.scrollIntoView({ behavior: "smooth", block: "start" });
+    function selectFish(name, shouldScroll = false) {
+        const selectEl = document.getElementById("fish-select");
+        if (selectEl) {
+            selectEl.value = name;
         }
-
-        if (targetQtyInput) {
-            setTimeout(() => {
-                targetQtyInput.focus({ preventScroll: true });
-                targetQtyInput.select();
-            }, 260);
+        highlightSelectedCard(name);
+        updateEstimate();
+        if (shouldScroll && window.innerWidth < 640) {
+            document.getElementById("order-section-title").scrollIntoView({ behavior: "smooth", block: "start" });
         }
     }
 
-    function stepFishQty(fishId, delta) {
-        const fish = currentFishes.find(f => f.id === fishId);
-        if (!fish) return;
-        const currentQty = parseFloat(selectedQuantities[fish.name]) || 0;
-        let nextQty = Math.round((currentQty + delta) * 10) / 10;
-        if (nextQty < 0) nextQty = 0;
-        if (nextQty > fish.quantity) nextQty = fish.quantity;
-        selectedQuantities[fish.name] = nextQty;
-        focusedFishId = fishId;
-        syncMultiFishUI();
-    }
-
-    function onMultiQtyInput(fishId, rawValue) {
-        const fish = currentFishes.find(f => f.id === fishId);
-        if (!fish) return;
-        let val = parseFloat(rawValue);
-        if (isNaN(val) || val < 0) val = 0;
-        if (val > fish.quantity) val = fish.quantity;
-        selectedQuantities[fish.name] = val;
-        focusedFishId = fishId;
-        syncMultiFishUI(fishId);
-    }
-
-    function resetAllSelectedQuantities() {
-        currentFishes.forEach(f => {
-            selectedQuantities[f.name] = 0;
-        });
-        focusedFishId = null;
-        syncMultiFishUI();
-    }
-
-    function syncMultiFishUI(skipInputId = null) {
-        currentFishes.forEach(f => {
-            const qty = parseFloat(selectedQuantities[f.name]) || 0;
-            const row = document.getElementById(`multi-row-${f.id}`);
-            const input = document.getElementById(`multi-qty-${f.id}`);
-            const card = document.getElementById(`fish-card-${f.id}`);
-            const isFocused = focusedFishId === f.id;
-
-            if (row) {
-                row.classList.toggle("active-row", qty > 0);
-                row.classList.toggle("focused-row", isFocused);
-            }
-            if (input && skipInputId !== f.id) {
-                input.value = qty;
-            }
-            if (card) {
-                card.classList.toggle("selected", isFocused);
+    function highlightSelectedCard(selectedName) {
+        document.querySelectorAll(".fish-card").forEach(card => {
+            if (card.dataset.fishName === selectedName) {
+                card.classList.add("selected");
+            } else {
+                card.classList.remove("selected");
             }
         });
+    }
+
+    function onFishSelectChange() {
+        const selectedName = document.getElementById("fish-select").value;
+        highlightSelectedCard(selectedName);
         updateEstimate();
     }
 
     function updateEstimate() {
+        const selectedName = document.getElementById("fish-select").value;
+        const qty = parseFloat(document.getElementById("order-qty").value) || 0;
+        const fish = currentFishes.find(f => f.name === selectedName);
         const estBox = document.getElementById("estimate-box");
-        let totalPrice = 0;
-        const summaryParts = [];
-
-        currentFishes.forEach(f => {
-            const qty = parseFloat(selectedQuantities[f.name]) || 0;
-            if (qty > 0) {
-                totalPrice += f.price * qty;
-                summaryParts.push(`${f.name} × ${qty} কেজি`);
-            }
-        });
-
-        if (summaryParts.length === 0) {
+        if (!fish || qty <= 0) {
             estBox.textContent = "আনুমানিক মোট দাম: ₹0";
             return;
         }
-
-        const formattedTotal = totalPrice.toFixed(2).replace(/\.00$/, "");
-        estBox.textContent = `আনুমানিক মোট দাম: ₹${formattedTotal} (${summaryParts.join(" + ")})`;
+        const total = (fish.price * qty).toFixed(2).replace(/\.00$/, "");
+        estBox.textContent = `আনুমানিক মোট দাম: ₹${total} (${fish.name} × ${qty} কেজি)`;
     }
 
     function renderFishes(fishes) {
         const grid = document.getElementById("fish-list");
-        const multiList = document.getElementById("multi-fish-list");
+        const selectEl = document.getElementById("fish-select");
+        const previousSelection = selectEl.value;
 
         grid.innerHTML = "";
-        multiList.innerHTML = "";
+        selectEl.innerHTML = "";
 
         if (!fishes || fishes.length === 0) {
             grid.innerHTML = `<div class="empty-msg">এই মুহূর্তে কোনো মাছ স্টকে নেই বা Available করা হয়নি।</div>`;
-            multiList.innerHTML = `<div class="empty-msg" style="padding:14px;">অর্ডার করার মতো কোনো মাছ উপলব্ধ নেই।</div>`;
             updateEstimate();
             return;
         }
 
-        const nextQuantities = {};
-        fishes.forEach(f => {
-            const prev = parseFloat(selectedQuantities[f.name]) || 0;
-            nextQuantities[f.name] = prev > 0 ? Math.min(prev, f.quantity) : 0;
-        });
-        selectedQuantities = nextQuantities;
-
-        if (focusedFishId && !fishes.some(f => f.id === focusedFishId)) {
-            focusedFishId = null;
-        }
-
         fishes.forEach(f => {
             const imgSrc = f.image_url && f.image_url.trim() ? f.image_url : DEFAULT_IMG;
-            const qty = selectedQuantities[f.name] || 0;
-            const isFocused = focusedFishId === f.id;
-
+            const safeName = f.name.replace(/'/g, "\\'");
             grid.innerHTML += `
-                <div class="fish-card ${isFocused ? 'selected' : ''}" id="fish-card-${f.id}" onclick="selectFishToOrderSection(${f.id})">
+                <div class="fish-card" data-fish-name="${f.name}" onclick="selectFish('${safeName}', true)">
                     <img src="${imgSrc}" alt="${f.name}" onerror="this.src='${DEFAULT_IMG}'">
                     <div class="fish-name">${f.name}</div>
                     <div class="fish-price">₹${f.price} / কেজি</div>
@@ -2322,26 +1336,21 @@
                 </div>
             `;
 
-            multiList.innerHTML += `
-                <div class="multi-fish-row ${qty > 0 ? 'active-row' : ''} ${isFocused ? 'focused-row' : ''}" id="multi-row-${f.id}">
-                    <div class="multi-fish-info">
-                        <img src="${imgSrc}" alt="${f.name}" class="multi-fish-thumb" onerror="this.src='${DEFAULT_IMG}'">
-                        <div class="multi-fish-meta">
-                            <div class="multi-fish-title">${f.name}</div>
-                            <div class="multi-fish-sub">₹${f.price}/কেজি • স্টক: ${f.quantity} কেজি</div>
-                        </div>
-                    </div>
-                    <div class="multi-qty-box">
-                        <button type="button" class="qty-step-btn" onclick="stepFishQty(${f.id}, -0.5)">−</button>
-                        <input type="number" id="multi-qty-${f.id}" class="multi-qty-input" value="${qty}" min="0" max="${f.quantity}" step="0.5" inputmode="decimal" oninput="onMultiQtyInput(${f.id}, this.value)">
-                        <button type="button" class="qty-step-btn" onclick="stepFishQty(${f.id}, 0.5)">+</button>
-                    </div>
-                </div>
-            `;
+            const option = document.createElement("option");
+            option.value = f.name;
+            option.textContent = `${f.name} — ₹${f.price}/কেজি (${f.quantity} কেজি বাকি)`;
+            selectEl.appendChild(option);
         });
 
+        const stillAvailable = fishes.some(f => f.name === previousSelection);
+        if (stillAvailable) {
+            selectEl.value = previousSelection;
+        } else if (fishes.length > 0) {
+            selectEl.value = fishes[0].name;
+        }
+
+        highlightSelectedCard(selectEl.value);
         updateEstimate();
-        animateFishCards();
     }
 
     async function loadFishes(forceRender = false) {
@@ -2364,121 +1373,84 @@
 
     async function submitOrder() {
         const btn = document.getElementById("order-btn");
-        const nameInput = document.getElementById("customer-name");
-        const phoneInput = document.getElementById("customer-phone");
-        const name = nameInput.value.trim();
-        const phone = phoneInput.value.replace(/\D/g, "").trim();
+        const name = document.getElementById("customer-name").value.trim() || "Customer";
+        const phone = document.getElementById("customer-phone").value.trim();
+        const fishName = document.getElementById("fish-select").value;
+        const qty = parseFloat(document.getElementById("order-qty").value);
         const resultEl = document.getElementById("order-result");
 
-        phoneInput.value = phone;
-
-        const itemsToOrder = currentFishes
-            .map(f => ({
-                fish_name: f.name,
-                quantity: parseFloat(selectedQuantities[f.name]) || 0
-            }))
-            .filter(item => item.quantity > 0);
-
-        const isPhoneValid = phone.length === 10;
-
-        if (!name && !phone && itemsToOrder.length === 0) {
-            resultEl.style.color = "#f87171";
-            resultEl.textContent = "❌ দয়া করে আপনার নাম, ১০ সংখ্যার মোবাইল নম্বর এবং মাছের পরিমাণ (কেজি) সবগুলো এন্ট্রি করুন।";
-            nameInput.focus();
-            return;
-        }
-
-        if (!name) {
-            resultEl.style.color = "#f87171";
-            resultEl.textContent = "❌ দয়া করে আপনার নাম এন্ট্রি করুন।";
-            nameInput.focus();
-            return;
-        }
-
-        if (!phone) {
-            resultEl.style.color = "#f87171";
-            resultEl.textContent = "❌ দয়া করে ১০ সংখ্যার মোবাইল নম্বর এন্ট্রি করুন।";
-            phoneInput.focus();
-            return;
-        }
-
-        if (!isPhoneValid) {
-            resultEl.style.color = "#f87171";
-            resultEl.textContent = "❌ মোবাইল নম্বর অবশ্যই ঠিক ১০ সংখ্যার হতে হবে।";
-            phoneInput.focus();
-            return;
-        }
-
-        if (itemsToOrder.length === 0) {
-            resultEl.style.color = "#f87171";
-            resultEl.textContent = "❌ দয়া করে অন্তত একটি মাছের পরিমাণ (কেজি) এন্ট্রি করুন।";
+        if (!phone || !fishName || isNaN(qty) || qty <= 0) {
+            resultEl.style.color = "#dc3545";
+            resultEl.textContent = "❌ দয়া করে মোবাইল নম্বর, মাছ এবং সঠিক পরিমাণ দিন।";
             return;
         }
 
         btn.disabled = true;
-        btn.textContent = "অর্ডার পাঠানো হচ্ছে...";
-
         try {
-            const completedMessages = [];
-            for (const item of itemsToOrder) {
-                const res = await fetch(`${API_URL}/order`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        customer_name: name,
-                        customer_phone: phone,
-                        fish_name: item.fish_name,
-                        quantity: item.quantity,
-                        source: "Smartphone App"
-                    })
-                });
-                const data = await res.json();
-                if (!res.ok) {
-                    resultEl.style.color = "#f87171";
-                    resultEl.textContent = "❌ " + (data.detail || `${item.fish_name} অর্ডার সফল হয়নি`);
-                    await loadFishes(true);
-                    return;
-                }
-                completedMessages.push(data.message);
+            const res = await fetch(`${API_URL}/order`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    customer_name: name,
+                    customer_phone: phone,
+                    fish_name: fishName,
+                    quantity: qty,
+                    source: "Smartphone App"
+                })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                resultEl.style.color = "#dc3545";
+                resultEl.textContent = "❌ " + (data.detail || "অর্ডার সফল হয়নি");
+                return;
             }
-
-            resultEl.style.color = "#4ade80";
-            resultEl.textContent = "✅ " + completedMessages.join(" | ");
-            selectedQuantities = {};
-            focusedFishId = null;
+            resultEl.style.color = "#1e7e34";
+            resultEl.textContent = "✅ " + data.message;
+            const matchedFish = currentFishes.find(f => f.name === fishName);
+            const calcTotal = matchedFish ? (matchedFish.price * qty).toFixed(2).replace(/\.00$/, "") : "0";
+            savePersonalCustomerOrder({
+                order_id: data.order_id || ("ORD-" + Date.now().toString().slice(-6)),
+                customer_name: name,
+                customer_phone: phone,
+                fish_name: fishName,
+                unit_price: matchedFish ? matchedFish.price : 0,
+                quantity: qty,
+                total_price: data.total_price !== undefined ? data.total_price : calcTotal,
+                source: "Smartphone App",
+                message: data.message,
+                created_at: new Date().toLocaleString("bn-BD")
+            });
             await loadFishes(true);
         } catch (err) {
-            resultEl.style.color = "#f87171";
+            resultEl.style.color = "#dc3545";
             resultEl.textContent = "❌ সার্ভারের সাথে কানেক্ট করা যাচ্ছে না।";
         } finally {
             btn.disabled = false;
-            btn.textContent = "অর্ডার কনফার্ম করুন";
         }
     }
 
     async function loadAdminFishes() {
         const tbody = document.getElementById("admin-fish-table");
         try {
-            const res = await fetch(`${API_URL}/admin/fishes?t=${Date.now()}`, {
-                cache: "no-store",
-                headers: authHeaders()
-            });
-            if (await handleUnauthorizedResponse(res)) return;
+            const res = await fetch(`${API_URL}/admin/fishes?t=${Date.now()}`, { cache: "no-store" });
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             const data = await res.json();
             tbody.innerHTML = "";
 
             if (!data.fishes || data.fishes.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:15px;">কোনো মাছ পাওয়া যায়নি।</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:15px;">কোনো মাছ পাওয়া যায়নি।</td></tr>`;
                 return;
             }
 
             data.fishes.forEach(f => {
                 const isActive = f.is_available === 1 && f.quantity > 0;
                 const checked = isActive ? "checked" : "";
+                const statusText = isActive
+                    ? `<span class="status-on">✅ চালু আছে</span>`
+                    : `<span class="status-off">❌ Unavailable (${f.quantity <= 0 ? 'Stock 0' : 'Hidden'})</span>`;
 
                 tbody.innerHTML += `
-                    <tr style="background: ${isActive ? 'rgba(15, 23, 42, 0.72)' : 'rgba(127, 29, 29, 0.22)'};">
+                    <tr style="background: ${isActive ? '#ffffff' : '#fff5f5'};">
                         <td data-label="Available" style="text-align:center;">
                             <input type="checkbox" class="toggle-chk" ${checked} onchange="toggleAvailability(${f.id}, this.checked)">
                         </td>
@@ -2489,13 +1461,17 @@
                                 <input type="file" id="photo-file-${f.id}" accept="image/*" style="display:none;" onchange="changeFishPhoto(${f.id}, this)">
                             </div>
                         </td>
-                        <td data-label="মাছের নাম"><input type="text" id="name-${f.id}" class="edit-input-name" value="${f.name}" onchange="saveFishEdit(${f.id}, true)" onkeydown="handleEnterSave(event, ${f.id})"></td>
-                        <td data-label="দাম ₹/কেজি"><input type="number" id="price-${f.id}" class="edit-input-num" inputmode="decimal" value="${f.price}" onchange="saveFishEdit(${f.id}, true)" onkeydown="handleEnterSave(event, ${f.id})"></td>
-                        <td data-label="স্টক কেজি"><input type="number" id="qty-${f.id}" class="edit-input-num" inputmode="decimal" value="${f.quantity}" step="0.5" min="0" onchange="saveFishEdit(${f.id}, true)" onkeydown="handleEnterSave(event, ${f.id})"></td>
+                        <td data-label="মাছের নাম"><input type="text" id="name-${f.id}" class="edit-input-name" value="${f.name}" onkeydown="handleEnterSave(event, ${f.id})"></td>
+                        <td data-label="দাম ₹/কেজি"><input type="number" id="price-${f.id}" class="edit-input-num" inputmode="decimal" value="${f.price}" onkeydown="handleEnterSave(event, ${f.id})"></td>
+                        <td data-label="স্টক কেজি"><input type="number" id="qty-${f.id}" class="edit-input-num" inputmode="decimal" value="${f.quantity}" step="0.5" min="0" onkeydown="handleEnterSave(event, ${f.id})"></td>
+                        <td data-label="অবস্থা">${statusText}</td>
+                        <td data-label="অ্যাকশন">
+                            <button class="action-btn" type="button" onclick="saveFishEdit(${f.id}, false)">💾 Save</button>
+                        </td>
                     </tr>`;
             });
         } catch (err) {
-            tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:12px; color:#f87171;">❌ লোড এরর: ${err.message}</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:12px; color:#dc3545;">❌ লোড এরর: ${err.message}</td></tr>`;
         }
     }
 
@@ -2520,10 +1496,9 @@
             };
             const res = await fetch(`${API_URL}/admin/edit-fish/${fishId}`, {
                 method: "PUT",
-                headers: authHeaders({ "Content-Type": "application/json" }),
+                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(payload)
             });
-            if (await handleUnauthorizedResponse(res)) return;
             const data = await res.json();
             if (!res.ok) {
                 alert("❌ ছবি আপডেট করা যায়নি: " + (data.detail || res.status));
@@ -2555,10 +1530,9 @@
             };
             const res = await fetch(`${API_URL}/admin/edit-fish/${fishId}`, {
                 method: "PUT",
-                headers: authHeaders({ "Content-Type": "application/json" }),
+                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(payload)
             });
-            if (await handleUnauthorizedResponse(res)) return;
             const data = await res.json();
             if (!res.ok) {
                 alert("❌ আপডেট করা যায়নি: " + (data.detail || res.status));
@@ -2578,10 +1552,9 @@
         try {
             const res = await fetch(`${API_URL}/admin/toggle-fish`, {
                 method: "POST",
-                headers: authHeaders({ "Content-Type": "application/json" }),
+                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ fish_id: fishId, is_available: isChecked })
             });
-            if (await handleUnauthorizedResponse(res)) return;
             if (!res.ok) {
                 const err = await res.json();
                 alert(err.detail || "স্ট্যাটাস পরিবর্তন করা যায়নি");
@@ -2623,10 +1596,9 @@
 
             const res = await fetch(`${API_URL}/admin/update-fish`, {
                 method: "POST",
-                headers: authHeaders({ "Content-Type": "application/json" }),
+                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(payload)
             });
-            if (await handleUnauthorizedResponse(res)) return;
             const data = await res.json();
             if (!res.ok) {
                 alert("❌ যোগ করা যায়নি: " + (data.detail || res.status));
@@ -2638,190 +1610,68 @@
             document.getElementById("fish-price").value = "";
             document.getElementById("fish-qty").value = "";
             fileInput.value = "";
+            await loadAdminFishes();
             await loadFishes(true);
-            navigateToAppRoute("owner", "dashboard", "push");
         } catch (err) {
             alert("❌ আপডেট এরর: " + err.message);
         } finally {
             btn.disabled = false;
-            btn.textContent = "✅ নতুন মাছ যোগ করুন";
-        }
-    }
-
-    function syncOrderSelectionUI() {
-        const checkboxes = Array.from(document.querySelectorAll(".order-row-chk"));
-        const checkedCount = checkboxes.filter(chk => chk.checked).length;
-        const selectAllChk = document.getElementById("select-all-orders-chk");
-        const bulkBtn = document.getElementById("bulk-delete-orders-btn");
-
-        if (selectAllChk) {
-            selectAllChk.checked = checkboxes.length > 0 && checkedCount === checkboxes.length;
-            selectAllChk.indeterminate = checkedCount > 0 && checkedCount < checkboxes.length;
-        }
-        if (bulkBtn) {
-            bulkBtn.disabled = checkedCount === 0;
-            bulkBtn.textContent = `🗑️ Delete Selected (${checkedCount})`;
-        }
-    }
-
-    function toggleSingleOrderSelect(orderId, isChecked) {
-        if (isChecked) {
-            selectedOrderIds.add(orderId);
-        } else {
-            selectedOrderIds.delete(orderId);
-        }
-        syncOrderSelectionUI();
-    }
-
-    function toggleSelectAllOrders(isChecked) {
-        selectedOrderIds.clear();
-        document.querySelectorAll(".order-row-chk").forEach(chk => {
-            chk.checked = isChecked;
-            const oid = parseInt(chk.dataset.orderId, 10);
-            if (isChecked && !isNaN(oid)) {
-                selectedOrderIds.add(oid);
-            }
-        });
-        syncOrderSelectionUI();
-    }
-
-    async function deleteSingleOrder(orderId) {
-        if (!confirm(`আপনি কি নিশ্চিতভাবে অর্ডার #${orderId} ডিলিট করতে চান?`)) return;
-
-        try {
-            const res = await fetch(`${API_URL}/admin/orders/${orderId}`, {
-                method: "DELETE",
-                headers: authHeaders()
-            });
-            if (await handleUnauthorizedResponse(res)) return;
-            const data = await res.json();
-            if (!res.ok) {
-                alert("❌ " + (data.detail || "অর্ডার ডিলিট করা যায়নি।"));
-                return;
-            }
-            selectedOrderIds.delete(orderId);
-            await loadOrders();
-        } catch (err) {
-            alert("❌ সার্ভার এরর: " + err.message);
-        }
-    }
-
-    async function deleteSelectedOrders() {
-        const ids = Array.from(selectedOrderIds);
-        if (ids.length === 0) return;
-        if (!confirm(`আপনি কি নিশ্চিতভাবে নির্বাচিত ${ids.length}টি অর্ডার ডিলিট করতে চান?`)) return;
-
-        const bulkBtn = document.getElementById("bulk-delete-orders-btn");
-        if (bulkBtn) bulkBtn.disabled = true;
-
-        try {
-            const res = await fetch(`${API_URL}/admin/orders/bulk-delete`, {
-                method: "POST",
-                headers: authHeaders({ "Content-Type": "application/json" }),
-                body: JSON.stringify({ order_ids: ids })
-            });
-            if (await handleUnauthorizedResponse(res)) return;
-            const data = await res.json();
-            if (!res.ok) {
-                alert("❌ " + (data.detail || "নির্বাচিত অর্ডার ডিলিট করা যায়নি।"));
-                syncOrderSelectionUI();
-                return;
-            }
-            selectedOrderIds.clear();
-            await loadOrders();
-        } catch (err) {
-            alert("❌ সার্ভার এরর: " + err.message);
-            syncOrderSelectionUI();
+            btn.textContent = "নতুন মাছ যোগ করুন";
         }
     }
 
     async function loadOrders() {
         const tbody = document.getElementById("order-table");
         try {
-            const res = await fetch(`${API_URL}/admin/orders?t=${Date.now()}`, {
-                cache: "no-store",
-                headers: authHeaders()
-            });
-            if (await handleUnauthorizedResponse(res)) return;
+            const res = await fetch(`${API_URL}/admin/orders?t=${Date.now()}`, { cache: "no-store" });
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             const data = await res.json();
-            const orders = data.orders || [];
             tbody.innerHTML = "";
 
-            const validIds = new Set(orders.map(o => o.id));
-            selectedOrderIds = new Set(Array.from(selectedOrderIds).filter(id => validIds.has(id)));
-
-            if (orders.length === 0) {
-                selectedOrderIds.clear();
-                tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:12px; color:#94a3b8;">এখনো কোনো অর্ডার আসেনি।</td></tr>`;
-                syncOrderSelectionUI();
+            if (!data.orders || data.orders.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:12px; color:#555;">এখনো কোনো অর্ডার আসেনি।</td></tr>`;
                 return;
             }
 
-            orders.forEach(o => {
+            data.orders.forEach(o => {
                 const badge = o.source && o.source.includes("Call")
                     ? `<span class="badge-call">📞 ${o.source}</span>`
                     : `<span class="badge-app">📱 ${o.source}</span>`;
-                const isSelected = selectedOrderIds.has(o.id) ? "checked" : "";
-
                 tbody.innerHTML += `
                     <tr>
-                        <td data-label="সিলেক্ট" style="text-align:center;">
-                            <input type="checkbox" class="order-chk order-row-chk" data-order-id="${o.id}" ${isSelected} onchange="toggleSingleOrderSelect(${o.id}, this.checked)">
-                        </td>
                         <td data-label="ID">#${o.id}</td>
                         <td data-label="কাস্টমার ও ফোন">${o.customer_name}<br><small>${o.customer_phone}</small></td>
                         <td data-label="মাছ ও পরিমাণ">${o.fish_name} (${o.quantity} কেজি)</td>
                         <td data-label="মোট দাম">₹${o.total_price}</td>
                         <td data-label="মাধ্যম">${badge}</td>
                         <td data-label="সময়">${o.created_at}</td>
-                        <td data-label="অ্যাকশন" style="text-align:center;">
-                            <button type="button" class="row-delete-btn" onclick="deleteSingleOrder(${o.id})">🗑️ Delete</button>
-                        </td>
                     </tr>`;
             });
-
-            syncOrderSelectionUI();
         } catch (err) {
-            tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:12px; color:#f87171;">❌ অর্ডার লোড এরর: ${err.message}</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:12px; color:#dc3545;">❌ অর্ডার লোড এরর: ${err.message}</td></tr>`;
         }
     }
 
-    applyMaskedEmailDisplays();
-    attachMenuScrollGuards();
-    initDev3Motion();
-
-    (function initHistoryNavigation() {
-        syncLockStatusFromServer();
-
-        const isLoggedIn = isOwnerAuthenticated();
-        const savedView = sessionStorage.getItem(VIEW_KEY) || "customer";
-        const savedSubview = sessionStorage.getItem(OWNER_SUBVIEW_KEY) || "dashboard";
-
-        history.replaceState({ appView: "customer", ownerSubview: "dashboard" }, "", "#customer");
-
-        if (isLoggedIn && savedView === "owner") {
-            history.pushState({ appView: "owner", ownerSubview: "dashboard" }, "", "#owner-dashboard");
-            if (savedSubview !== "dashboard") {
-                history.pushState({ appView: "owner", ownerSubview: savedSubview }, "", getHashForState("owner", savedSubview));
-            }
-            renderPageMode("owner", savedSubview);
-        } else {
-            renderPageMode("customer", "dashboard");
-        }
-    })();
+    const savedView = sessionStorage.getItem(VIEW_KEY) || "customer";
+    if (sessionStorage.getItem(AUTH_KEY) === "true" && savedView === "owner") {
+        setPageMode("owner");
+    } else {
+        setPageMode("customer");
+    }
 
     setInterval(() => {
-        if (!isOwnerAuthenticated() || sessionStorage.getItem(VIEW_KEY) !== "owner") {
+        if (sessionStorage.getItem(AUTH_KEY) !== "true" || sessionStorage.getItem(VIEW_KEY) !== "owner") {
             loadFishes(false);
         }
     }, 5000);
 
     document.addEventListener("visibilitychange", () => {
-        if (!document.hidden && (!isOwnerAuthenticated() || sessionStorage.getItem(VIEW_KEY) !== "owner")) {
+        if (!document.hidden && (sessionStorage.getItem(AUTH_KEY) !== "true" || sessionStorage.getItem(VIEW_KEY) !== "owner")) {
             loadFishes(true);
         }
     });
+
+    refreshOrderCountBadge();
 </script>
 </body>
 </html>
