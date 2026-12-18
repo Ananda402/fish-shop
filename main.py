@@ -1073,7 +1073,14 @@ def place_order(order: OrderRequest):
     if order.quantity <= 0:
         raise HTTPException(status_code=400, detail="সঠিক পরিমাণ (কেজি) দিন।")
 
-    safe_source = "Keypad Call" if "call" in (order.source or "").lower() else "Smartphone App"
+    source_text = (order.source or "").lower()
+
+if "voice" in source_text:
+    safe_source = "AI Voice"
+elif "call" in source_text:
+    safe_source = "Keypad Call"
+else:
+    safe_source = "Smartphone App"
 
     conn = get_db_connection()
     try:
