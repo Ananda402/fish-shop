@@ -1151,6 +1151,12 @@
     font-size: 13px;
     color: #0f172a;
 }
+body.owner-mode #corner-login-btn,
+body.owner-mode .corner-login-btn,
+body.owner-mode [onclick*="setPageMode('customer')"],
+body.owner-mode [onclick*='setPageMode("customer")'] {
+    display: none !important;
+}
     </style>
 </head>
 <body>
@@ -3044,6 +3050,43 @@
 
     getDeviceId();
     syncOrderButton();
+})();
+(function () {
+    function hideCustomerButtonInOwnerMode() {
+        const isOwner = document.body.classList.contains("owner-mode");
+        const cornerBtn = document.getElementById("corner-login-btn");
+
+        if (isOwner) {
+            if (cornerBtn) cornerBtn.style.display = "none";
+
+            document.querySelectorAll("button, a").forEach((el) => {
+                const text = (el.textContent || "").trim();
+                const fn = el.getAttribute("onclick") || "";
+                if (
+                    text.includes("Customer") ||
+                    fn.includes("setPageMode('customer')") ||
+                    fn.includes('setPageMode("customer")')
+                ) {
+                    el.style.display = "none";
+                }
+            });
+        } else {
+            if (cornerBtn) cornerBtn.style.display = "";
+        }
+    }
+
+    if (typeof window.setPageMode === "function" && !window.setPageMode._hideCustomerBtnWrapped) {
+        const origSetPageMode = window.setPageMode;
+        const wrapped = function (mode) {
+            const res = origSetPageMode.apply(this, arguments);
+            hideCustomerButtonInOwnerMode();
+            return res;
+        };
+        wrapped._hideCustomerBtnWrapped = true;
+        window.setPageMode = wrapped;
+    }
+
+    hideCustomerButtonInOwnerMode();
 })();
 </script>
 <div class="device-orders-backdrop" id="device-orders-modal" onclick="if(event.target===this) closeDeviceOrdersModal()">
