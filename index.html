@@ -1165,6 +1165,11 @@ body.owner-mode #corner-login-btn,
 body.owner-mode .corner-login-btn {
     display: none !important;
 }
+body.owner-top-clean .top-header .header-actions,
+body.owner-top-clean #corner-login-btn,
+body.owner-top-clean .corner-login-btn {
+    display: none !important;
+}
     </style>
 </head>
 <body>
@@ -3155,6 +3160,103 @@ body.owner-mode .corner-login-btn {
     observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
 
     syncOwnerTopRightButtons();
+})();
+(function () {
+    const OWNER_PAGE_MARKERS = [
+        "Owner Dashboard",
+        "Add New Fish",
+        "Orders",
+        "Owner Settings",
+        "Owner Security Settings",
+        "আগত অর্ডারসমূহ",
+        "নতুন মাছ যোগ করুন"
+    ];
+
+    function isAnyOwnerPageActive() {
+        if (document.body.classList.contains("owner-mode")) return true;
+
+        const headerTitle = (document.querySelector(".top-header h1, .top-header .page-title")?.textContent || "").trim();
+        if (OWNER_PAGE_MARKERS.some((m) => headerTitle.includes(m))) return true;
+
+        const ownerSections = document.getElementById("owner-main-sections");
+        if (ownerSections && window.getComputedStyle(ownerSections).display !== "none") return true;
+
+        const bodyText = document.body.innerText || "";
+        return (
+            bodyText.includes("Owner Security Settings") ||
+            bodyText.includes("আগত অর্ডারসমূহ") ||
+            bodyText.includes("নতুন মাছ যোগ করুন")
+        );
+    }
+
+    function hideTopRightOwnerButtons() {
+        const isOwner = isAnyOwnerPageActive();
+        document.body.classList.toggle("owner-top-clean", isOwner);
+
+        const header = document.querySelector(".top-header");
+        if (!header) return;
+
+        const actions = header.querySelector(".header-actions");
+        const cornerBtn = document.getElementById("corner-login-btn");
+
+        if (isOwner) {
+            if (actions) actions.style.setProperty("display", "none", "important");
+            if (cornerBtn) cornerBtn.style.setProperty("display", "none", "important");
+
+            header.querySelectorAll("button, a").forEach((el) => {
+                if (el.closest(".header-left")) return; // ⋮ menu & title safe
+                const rect = el.getBoundingClientRect();
+                const isTopRight = rect.left > window.innerWidth * 0.55 || el.id === "corner-login-btn";
+                const txt = (el.textContent || "").trim();
+                const fn = el.getAttribute("onclick") || "";
+                if (
+                    isTopRight &&
+                    (txt.includes("Login") ||
+                        txt.includes("Customer") ||
+                        txt.includes("Order") ||
+                        fn.includes("setPageMode") ||
+                        fn.includes("openOwnerLoginModal"))
+                ) {
+                    el.style.setProperty("display", "none", "important");
+                }
+            });
+        } else {
+            if (actions) actions.style.removeProperty("display");
+            if (cornerBtn) cornerBtn.style.removeProperty("display");
+            header.querySelectorAll("button, a").forEach((el) => {
+                if (el.closest(".header-left")) return;
+                el.style.removeProperty("display");
+            });
+        }
+    }
+
+    ["setPageMode", "openOwnerSection", "showOwnerTab", "switchOwnerView"].forEach((fnName) => {
+        if (typeof window[fnName] === "function" && !window[fnName]._topCleanWrapped) {
+            const orig = window[fnName];
+            const wrapped = function () {
+                const res = orig.apply(this, arguments);
+                requestAnimationFrame(hideTopRightOwnerButtons);
+                setTimeout(hideTopRightOwnerButtons, 60);
+                return res;
+            };
+            wrapped._topCleanWrapped = true;
+            window[fnName] = wrapped;
+        }
+    });
+
+    const mo = new MutationObserver(() => {
+        requestAnimationFrame(hideTopRightOwnerButtons);
+    });
+    mo.observe(document.documentElement, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["class", "style"]
+    });
+
+    window.addEventListener("hashchange", hideTopRightOwnerButtons);
+    window.addEventListener("popstate", hideTopRightOwnerButtons);
+    hideTopRightOwnerButtons();
 })();
 </script>
 <div class="device-orders-backdrop" id="device-orders-modal" onclick="if(event.target===this) closeDeviceOrdersModal()">
