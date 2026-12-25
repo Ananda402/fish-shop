@@ -1232,6 +1232,58 @@ body.owner-top-clean .corner-login-btn {
 .order-date-clear-btn:hover {
     background: #475569;
 }
+.orders-header-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin: 18px 0 10px;
+}
+.orders-header-row h2 {
+    margin: 0;
+    border-bottom: none;
+    padding-bottom: 0;
+}
+.orders-toolbar-actions {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+.order-cal-box {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #0f172a;
+    border: 1px solid #3b82f6;
+    border-radius: 8px;
+    padding: 4px 8px;
+    min-height: 44px;
+}
+.order-cal-input {
+    min-height: 34px !important;
+    padding: 4px 8px !important;
+    width: auto !important;
+    font-size: 13px !important;
+    border-radius: 6px !important;
+    background: #1e293b !important;
+    color: #ffffff !important;
+    border: 1px solid #475569 !important;
+    color-scheme: dark;
+}
+.order-cal-reset {
+    min-height: 34px;
+    padding: 0 10px;
+    border: none;
+    border-radius: 6px;
+    background: #2563eb;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: bold;
+    cursor: pointer;
+    white-space: nowrap;
+}
     </style>
 </head>
 <body>
@@ -3638,6 +3690,160 @@ body.owner-top-clean .corner-login-btn {
 
     ensureCalendarControl();
     applyDateFilterToOrdersTable();
+})();
+(function () {
+    let activeOrderDate = "";
+
+    function parseRowDate(text) {
+        const clean = (text || "").trim();
+        const iso = clean.match(/\b(\d{4}-\d{2}-\d{2})\b/);
+        if (iso) return iso[1];
+
+        const dmy = clean.match(/\b(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})\b/);
+        if (dmy) {
+            return `${dmy[3]}-${dmy[2].padStart(2, "0")}-${dmy[1].padStart(2, "0")}`;
+        }
+        return "";
+    }
+
+    function mountOrdersCalendar() {
+        const tbody = document.getElementById("order-table");
+        if (!tbody) return;
+
+        const table = tbody.closest("table");
+        if (!table) return;
+
+        // Find the heading ("আগত অর্ডারসমূহ") above the orders table
+        let heading = null;
+        let prev = table.previousElementSibling;
+        while (prev) {
+            if (prev.tagName === "H2" && (prev.textContent || "").includes("অর্ডার")) {
+                heading = prev;
+                break;
+            }
+            if (prev.classList && prev.classList.contains("orders-header-row")) {
+                heading = prev.querySelector("h2");
+                break;
+            }
+            prev = prev.previousElementSibling;
+        }
+        if (!heading) return;
+
+        let headerRow = heading.closest(".orders-header-row");
+        let toolbar = document.getElementById("orders-toolbar-actions");
+
+        if (!headerRow) {
+            headerRow = document.createElement("div");
+            headerRow.className = "orders-header-row";
+            heading.parentNode.insertBefore(headerRow, heading);
+            headerRow.appendChild(heading);
+
+            toolbar = document.createElement("div");
+            toolbar.id = "orders-toolbar-actions";
+            toolbar.className = "orders-toolbar-actions";
+
+            // Move existing Delete Selected / রিফ্রেশ / ← Dashboard buttons near table into toolbar
+            const scope = headerRow.parentNode;
+            const candidates = Array.from(scope.querySelectorAll("button, a")).filter((el) => {
+                if (el.closest("table")) return false;
+                const t = (el.textContent || "").trim();
+                return t.includes("Delete Selected") || t.includes("রিফ্রেশ") || t.includes("Dashboard");
+            });
+            candidates.forEach((btn) => toolbar.appendChild(btn));
+            headerRow.appendChild(toolbar);
+        }
+
+        if (toolbar && !document.getElementById("order-cal-box")) {
+            const box = document.createElement("div");
+            box.id = "order-cal-box";
+            box.className = "order-cal-box";
+
+            const dateInput = document.createElement("input");
+            dateInput.type = "date";
+            dateInput.id = "order-cal-input";
+            dateInput.className = "order-cal-input";
+            dateInput.value = activeOrderDate;
+            dateInput.addEventListener("change", function () {
+                activeOrderDate = dateInput.value || "";
+                filterOrdersBySelectedDate();
+            });
+
+            const resetBtn = document.createElement("button");
+            resetBtn.type = "button";
+            resetBtn.className = "order-cal-reset";
+            resetBtn.textContent = "সব";
+            resetBtn.addEventListener("click", function () {
+                activeOrderDate = "";
+                dateInput.value = "";
+                filterOrdersBySelectedDate();
+            });
+
+            box.appendChild(dateInput);
+            box.appendChild(resetBtn);
+            toolbar.insertBefore(box, toolbar.firstChild);
+        }
+    }
+
+    function filterOrdersBySelectedDate() {
+        mountOrdersCalendar();
+        const tbody = document.getElementById("order-table");
+        if (!tbody) return;
+
+        const oldEmpty = tbody.querySelector("tr[data-cal-empty='1']");
+        if (oldEmpty) oldEmpty.remove();
+
+        const rows = Array.from(tbody.querySelectorAll("tr"));
+        if (!activeOrderDate) {
+            rows.forEach((tr) => { tr.style.display = ""; });
+            return;
+        }
+
+        let matched = 0;
+        rows.forEach((tr) => {
+            const tds = Array.from(tr.querySelectorAll("td"));
+            if (tds.length <= 1) {
+                tr.style.display = "none";
+                return;
+            }
+            const timeTd =
+                tr.querySelector('td[data-label*="সময়"]') ||
+                tds.find((td) => /\d{4}-\d{2}-\d{2}|\d{1,2}[\/\-]\d{1,2}[\/\-]\d{4}/.test(td.textContent || "")) ||
+                tds[tds.length - 2];
+
+            const rowDate = parseRowDate(timeTd ? timeTd.textContent : tr.textContent);
+            const ok = rowDate === activeOrderDate;
+            tr.style.display = ok ? "" : "none";
+            if (ok) matched += 1;
+        });
+
+        if (matched === 0) {
+            const cols = (tbody.closest("table")?.querySelectorAll("thead th").length) || 7;
+            const tr = document.createElement("tr");
+            tr.dataset.calEmpty = "1";
+            tr.innerHTML = `<td colspan="${cols}" style="text-align:center;padding:14px;color:#94a3b8;">${activeOrderDate} তারিখে কোনো অর্ডার নেই।</td>`;
+            tbody.appendChild(tr);
+        }
+    }
+
+    if (typeof window.loadOrders === "function" && !window.loadOrders._calWrapped) {
+        const orig = window.loadOrders;
+        const wrapped = async function (...args) {
+            const res = await orig.apply(this, args);
+            filterOrdersBySelectedDate();
+            return res;
+        };
+        wrapped._calWrapped = true;
+        window.loadOrders = wrapped;
+    }
+
+    setInterval(() => {
+        if (document.getElementById("order-table") && !document.getElementById("order-cal-box")) {
+            mountOrdersCalendar();
+        }
+    }, 600);
+
+    mountOrdersCalendar();
+    filterOrdersBySelectedDate();
 })();
 </script>
 <div class="device-orders-backdrop" id="device-orders-modal" onclick="if(event.target===this) closeDeviceOrdersModal()">
