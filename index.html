@@ -1355,6 +1355,14 @@ body.owner-top-clean .corner-login-btn {
     cursor: pointer;
     white-space: nowrap;
 }
+body:not(.owner-mode) #owner-page,
+body:not(.owner-mode) #owner-settings-card,
+body:not(.owner-mode) #owner-main-sections {
+    display: none !important;
+}
+body.owner-mode #customer-view {
+    display: none !important;
+}
     </style>
 </head>
 <body>
@@ -4170,6 +4178,45 @@ const _AUTH_KEY = typeof AUTH_KEY !== "undefined" ? AUTH_KEY : "fish_shop_owner_
     setInterval(mountCalendar, 700);
     mountCalendar();
     filterOrders();
+})();(function () {
+    function syncViewAndTitle() {
+        const isOwnerHash = (location.hash || "").includes("owner");
+        const isOwnerAuth =
+            sessionStorage.getItem("fish_shop_owner_unlocked") === "true" ||
+            localStorage.getItem("fish_shop_owner_unlocked_ls") === "true";
+
+        const ownerPage = document.getElementById("owner-page");
+        const customerView = document.getElementById("customer-view");
+        const titleEl = document.getElementById("main-page-title");
+
+        const ownerVisible =
+            isOwnerAuth &&
+            (isOwnerHash || (ownerPage && ownerPage.classList.contains("show")));
+
+        document.body.classList.toggle("owner-mode", !!ownerVisible);
+
+        if (!ownerVisible) {
+            if (ownerPage) ownerPage.classList.remove("show");
+            if (customerView) customerView.classList.remove("hidden");
+            if (titleEl && (titleEl.textContent || "").trim() === "Orders") {
+                titleEl.textContent = "🐟 Ananda Fish Shop";
+            }
+        }
+    }
+
+    if (typeof window.setPageMode === "function" && !window.setPageMode._viewSyncWrapped) {
+        const orig = window.setPageMode;
+        window.setPageMode = function (mode) {
+            const out = orig.apply(this, arguments);
+            syncViewAndTitle();
+            return out;
+        };
+        window.setPageMode._viewSyncWrapped = true;
+    }
+
+    window.addEventListener("hashchange", syncViewAndTitle);
+    setTimeout(syncViewAndTitle, 100);
+    syncViewAndTitle();
 })();
 </script>
 <div class="device-orders-backdrop" id="device-orders-modal" onclick="if(event.target===this) closeDeviceOrdersModal()">
