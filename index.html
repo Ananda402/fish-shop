@@ -3448,15 +3448,19 @@ body.owner-top-clean .corner-login-btn {
     const LS_VIEW = "fish_shop_active_view_ls";
     const LS_SUBVIEW = "fish_shop_owner_subview_ls";
 
+const _AUTH_KEY = typeof AUTH_KEY !== "undefined" ? AUTH_KEY : "fish_shop_owner_unlocked";
+    const _VIEW_KEY = typeof VIEW_KEY !== "undefined" ? VIEW_KEY : "fish_shop_active_view";
+    const _SUBVIEW_KEY = typeof OWNER_SUBVIEW_KEY !== "undefined" ? OWNER_SUBVIEW_KEY : "fish_shop_owner_subview";
+
     // Sync sessionStorage <-> localStorage so refresh does NOT log out owner
-    if (sessionStorage.getItem(AUTH_KEY) === "true") {
+    if (sessionStorage.getItem(_AUTH_KEY) === "true") {
         localStorage.setItem(LS_AUTH, "true");
-        localStorage.setItem(LS_VIEW, sessionStorage.getItem(VIEW_KEY) || "owner");
-        localStorage.setItem(LS_SUBVIEW, sessionStorage.getItem(OWNER_SUBVIEW_KEY) || "dashboard");
+        localStorage.setItem(LS_VIEW, sessionStorage.getItem(_VIEW_KEY) || "owner");
+        localStorage.setItem(LS_SUBVIEW, sessionStorage.getItem(_SUBVIEW_KEY) || "dashboard");
     } else if (localStorage.getItem(LS_AUTH) === "true") {
-        sessionStorage.setItem(AUTH_KEY, "true");
-        sessionStorage.setItem(VIEW_KEY, localStorage.getItem(LS_VIEW) || "owner");
-        sessionStorage.setItem(OWNER_SUBVIEW_KEY, localStorage.getItem(LS_SUBVIEW) || "dashboard");
+        sessionStorage.setItem(_AUTH_KEY, "true");
+        sessionStorage.setItem(_VIEW_KEY, localStorage.getItem(LS_VIEW) || "owner");
+        sessionStorage.setItem(_SUBVIEW_KEY, localStorage.getItem(LS_SUBVIEW) || "dashboard");
     }
 
     function hideCustomerButtonEverywhere() {
