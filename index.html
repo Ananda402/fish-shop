@@ -1284,6 +1284,41 @@ body.owner-top-clean .corner-login-btn {
     cursor: pointer;
     white-space: nowrap;
 }
+#ananda-orders-cal-wrap {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 6px;
+    background: #0f172a;
+    border: 1px solid #38bdf8;
+    border-radius: 8px;
+    padding: 4px 8px;
+    min-height: 44px;
+    margin-right: 6px;
+    vertical-align: middle;
+}
+#ananda-orders-cal-input {
+    min-height: 34px !important;
+    padding: 4px 8px !important;
+    width: auto !important;
+    font-size: 13px !important;
+    border-radius: 6px !important;
+    background: #1e293b !important;
+    color: #ffffff !important;
+    border: 1px solid #475569 !important;
+    color-scheme: dark;
+}
+#ananda-orders-cal-reset {
+    min-height: 34px;
+    padding: 0 10px;
+    border: none;
+    border-radius: 6px;
+    background: #0284c7;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
     </style>
 </head>
 <body>
@@ -3844,6 +3879,138 @@ body.owner-top-clean .corner-login-btn {
 
     mountOrdersCalendar();
     filterOrdersBySelectedDate();
+})();
+(function () {
+    let pickedDate = "";
+
+    function extractDateKey(val) {
+        const s = String(val || "").trim();
+        const iso = s.match(/\b(\d{4}-\d{2}-\d{2})\b/);
+        if (iso) return iso[1];
+        const dmy = s.match(/\b(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})\b/);
+        if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, "0")}-${dmy[1].padStart(2, "0")}`;
+        return "";
+    }
+
+    function getOrdersTargetContainer() {
+        const tbody = document.getElementById("order-table");
+        if (!tbody) return null;
+
+        const scope = tbody.closest(".owner-main-sections, .owner-page, .container") || document.body;
+        const buttons = Array.from(scope.querySelectorAll("button"));
+        const anchorBtn =
+            buttons.find((b) => (b.textContent || "").includes("Delete Selected")) ||
+            buttons.find((b) => (b.textContent || "").includes("রিফ্রেশ")) ||
+            buttons.find((b) => (b.textContent || "").includes("Dashboard"));
+
+        if (anchorBtn && anchorBtn.parentElement) {
+            return { parent: anchorBtn.parentElement, beforeEl: anchorBtn };
+        }
+        return null;
+    }
+
+    function ensureOrdersCalendar() {
+        const loc = getOrdersTargetContainer();
+        if (!loc) return;
+
+        let wrap = document.getElementById("ananda-orders-cal-wrap");
+        if (!wrap) {
+            wrap = document.createElement("div");
+            wrap.id = "ananda-orders-cal-wrap";
+
+            const input = document.createElement("input");
+            input.type = "date";
+            input.id = "ananda-orders-cal-input";
+            input.value = pickedDate;
+            input.addEventListener("change", () => {
+                pickedDate = input.value || "";
+                filterOrdersRows();
+            });
+
+            const resetBtn = document.createElement("button");
+            resetBtn.type = "button";
+            resetBtn.id = "ananda-orders-cal-reset";
+            resetBtn.textContent = "সব";
+            resetBtn.addEventListener("click", () => {
+                pickedDate = "";
+                input.value = "";
+                filterOrdersRows();
+            });
+
+            wrap.appendChild(input);
+            wrap.appendChild(resetBtn);
+        }
+
+        if (wrap.parentElement !== loc.parent || wrap.nextSibling !== loc.beforeEl) {
+            loc.parent.insertBefore(wrap, loc.beforeEl);
+        }
+    }
+
+    function filterOrdersRows() {
+        ensureOrdersCalendar();
+        const tbody = document.getElementById("order-table");
+        if (!tbody) return;
+
+        tbody.querySelectorAll("tr[data-cal-empty='1']").forEach((el) => el.remove());
+        const rows = Array.from(tbody.querySelectorAll("tr"));
+
+        if (!pickedDate) {
+            rows.forEach((tr) => {
+                tr.style.display = "";
+            });
+            return;
+        }
+
+        let shown = 0;
+        rows.forEach((tr) => {
+            const tds = Array.from(tr.querySelectorAll("td"));
+            if (tds.length <= 1) {
+                tr.style.display = "none";
+                return;
+            }
+            const dateCell =
+                tr.querySelector('td[data-label*="সময়"]') ||
+                tds.find((td) => /\d{4}-\d{2}-\d{2}|\d{1,2}[\/\-]\d{1,2}[\/\-]\d{4}/.test(td.textContent || "")) ||
+                tds[tds.length - 2];
+
+            const rowDate = extractDateKey(dateCell ? dateCell.textContent : tr.textContent);
+            const match = rowDate === pickedDate;
+            tr.style.display = match ? "" : "none";
+            if (match) shown += 1;
+        });
+
+        if (shown === 0) {
+            const cols = tbody.closest("table")?.querySelectorAll("thead th").length || 7;
+            const tr = document.createElement("tr");
+            tr.dataset.calEmpty = "1";
+            tr.innerHTML = `<td colspan="${cols}" style="text-align:center;padding:14px;color:#94a3b8;">${pickedDate} তারিখে কোনো অর্ডার নেই।</td>`;
+            tbody.appendChild(tr);
+        }
+    }
+
+    // Re-apply after any /admin/orders fetch finishes
+    const origFetch = window.fetch;
+    if (typeof origFetch === "function" && !origFetch._ordersCalWrapped) {
+        window.fetch = async function (...args) {
+            const res = await origFetch.apply(this, args);
+            const url = typeof args[0] === "string" ? args[0] : (args[0] && args[0].url) || "";
+            if (url.includes("/admin/orders")) {
+                setTimeout(filterOrdersRows, 50);
+            }
+            return res;
+        };
+        window.fetch._ordersCalWrapped = true;
+    }
+
+    const obs = new MutationObserver(() => {
+        if (document.getElementById("order-table")) {
+            ensureOrdersCalendar();
+        }
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
+
+    ensureOrdersCalendar();
+    filterOrdersRows();
 })();
 </script>
 <div class="device-orders-backdrop" id="device-orders-modal" onclick="if(event.target===this) closeDeviceOrdersModal()">
