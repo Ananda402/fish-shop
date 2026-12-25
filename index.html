@@ -1157,6 +1157,14 @@ body.owner-mode [onclick*="setPageMode('customer')"],
 body.owner-mode [onclick*='setPageMode("customer")'] {
     display: none !important;
 }
+body.owner-dashboard-active .top-header .header-actions,
+body.owner-dashboard-active #corner-login-btn,
+body.owner-dashboard-active .corner-login-btn,
+body.owner-mode .top-header .header-actions,
+body.owner-mode #corner-login-btn,
+body.owner-mode .corner-login-btn {
+    display: none !important;
+}
     </style>
 </head>
 <body>
@@ -3087,6 +3095,66 @@ body.owner-mode [onclick*='setPageMode("customer")'] {
     }
 
     hideCustomerButtonInOwnerMode();
+})();
+(function () {
+    function isOwnerDashboardVisible() {
+        const titleText = (document.body.innerText || "");
+        const ownerSection = document.getElementById("owner-main-sections");
+        const sectionVisible = ownerSection && window.getComputedStyle(ownerSection).display !== "none";
+        return (
+            document.body.classList.contains("owner-mode") ||
+            sectionVisible ||
+            titleText.includes("Owner Dashboard")
+        );
+    }
+
+    function syncOwnerTopRightButtons() {
+        const ownerView = isOwnerDashboardVisible();
+        document.body.classList.toggle("owner-dashboard-active", ownerView);
+
+        const headerActions = document.querySelector(".top-header .header-actions");
+        const cornerBtn = document.getElementById("corner-login-btn");
+
+        if (ownerView) {
+            if (headerActions) headerActions.style.display = "none";
+            if (cornerBtn) cornerBtn.style.display = "none";
+
+            document.querySelectorAll(".top-header button, .top-header a").forEach((el) => {
+                if (el.closest(".header-left")) return; // ⋮ menu & title safe
+                const t = (el.textContent || "").trim();
+                const fn = el.getAttribute("onclick") || "";
+                if (
+                    el.id === "corner-login-btn" ||
+                    t.includes("Login") ||
+                    t.includes("Customer") ||
+                    t.includes("Order") ||
+                    fn.includes("setPageMode") ||
+                    fn.includes("openOwnerLoginModal")
+                ) {
+                    el.style.display = "none";
+                }
+            });
+        } else {
+            if (headerActions) headerActions.style.display = "";
+            if (cornerBtn) cornerBtn.style.display = "";
+        }
+    }
+
+    if (typeof window.setPageMode === "function" && !window.setPageMode._hideOwnerTopRightWrapped) {
+        const origSetPageMode = window.setPageMode;
+        const wrapped = function (mode) {
+            const out = origSetPageMode.apply(this, arguments);
+            setTimeout(syncOwnerTopRightButtons, 0);
+            return out;
+        };
+        wrapped._hideOwnerTopRightWrapped = true;
+        window.setPageMode = wrapped;
+    }
+
+    const observer = new MutationObserver(syncOwnerTopRightButtons);
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
+
+    syncOwnerTopRightButtons();
 })();
 </script>
 <div class="device-orders-backdrop" id="device-orders-modal" onclick="if(event.target===this) closeDeviceOrdersModal()">
