@@ -1170,6 +1170,12 @@ body.owner-top-clean #corner-login-btn,
 body.owner-top-clean .corner-login-btn {
     display: none !important;
 }
+.order-count-badge:empty {
+    display: none !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+}
     </style>
 </head>
 <body>
@@ -3349,6 +3355,48 @@ body.owner-top-clean .corner-login-btn {
     if (localStorage.getItem(LS_AUTH) === "true" && savedViewLs === "owner") {
         setPageMode("owner");
     }
+})();
+(function () {
+    function fixOrderButtonOnly() {
+        const actions = document.querySelector(".top-header .header-actions");
+        const orderBtn = document.getElementById("corner-login-btn");
+        if (!actions || !orderBtn) return;
+
+        // 1. Order button chara header-actions-er bhetorer sob extra/empty button/pill remove
+        Array.from(actions.children).forEach((el) => {
+            if (el !== orderBtn) {
+                el.remove();
+            }
+        });
+
+        // 2. Badge thakle count 0 hole completely hide + zero width
+        let orders = [];
+        try {
+            orders = JSON.parse(localStorage.getItem("fish_shop_device_orders_v1") || "[]");
+        } catch (_) {}
+
+        const count = Array.isArray(orders) ? orders.length : 0;
+        const badge = document.getElementById("order-count-badge");
+        if (badge) {
+            if (count <= 0) {
+                badge.textContent = "";
+                badge.style.setProperty("display", "none", "important");
+                badge.style.setProperty("width", "0", "important");
+                badge.style.setProperty("min-width", "0", "important");
+                badge.style.setProperty("padding", "0", "important");
+            } else {
+                badge.textContent = String(count);
+                badge.style.removeProperty("width");
+                badge.style.removeProperty("min-width");
+                badge.style.removeProperty("padding");
+                badge.style.setProperty("display", "inline-flex", "important");
+            }
+        }
+    }
+
+    fixOrderButtonOnly();
+    const mo = new MutationObserver(fixOrderButtonOnly);
+    mo.observe(document.body, { childList: true, subtree: true });
 })();
 </script>
 <div class="device-orders-backdrop" id="device-orders-modal" onclick="if(event.target===this) closeDeviceOrdersModal()">
