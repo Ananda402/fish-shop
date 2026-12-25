@@ -1185,7 +1185,6 @@ body.owner-top-clean .corner-login-btn {
         </div>
         <div class="header-actions">
             <button type="button" class="corner-login-btn" id="corner-login-btn" onclick="openOwnerLoginModal()">🔑 Login</button>
-            <button type="button" class="corner-back-btn" id="corner-back-btn" style="display:none;" onclick="backToCustomerPage()">🛒 Customer</button>
         </div>
     </div>
 
@@ -3257,6 +3256,98 @@ body.owner-top-clean .corner-login-btn {
     window.addEventListener("hashchange", hideTopRightOwnerButtons);
     window.addEventListener("popstate", hideTopRightOwnerButtons);
     hideTopRightOwnerButtons();
+})();
+(function () {
+    const LS_AUTH = "fish_shop_owner_unlocked_ls";
+    const LS_VIEW = "fish_shop_active_view_ls";
+    const LS_SUBVIEW = "fish_shop_owner_subview_ls";
+
+    // Sync sessionStorage <-> localStorage so refresh does NOT log out owner
+    if (sessionStorage.getItem(AUTH_KEY) === "true") {
+        localStorage.setItem(LS_AUTH, "true");
+        localStorage.setItem(LS_VIEW, sessionStorage.getItem(VIEW_KEY) || "owner");
+        localStorage.setItem(LS_SUBVIEW, sessionStorage.getItem(OWNER_SUBVIEW_KEY) || "dashboard");
+    } else if (localStorage.getItem(LS_AUTH) === "true") {
+        sessionStorage.setItem(AUTH_KEY, "true");
+        sessionStorage.setItem(VIEW_KEY, localStorage.getItem(LS_VIEW) || "owner");
+        sessionStorage.setItem(OWNER_SUBVIEW_KEY, localStorage.getItem(LS_SUBVIEW) || "dashboard");
+    }
+
+    function hideCustomerButtonEverywhere() {
+        const backBtn = document.getElementById("corner-back-btn");
+        if (backBtn) backBtn.remove();
+
+        document.querySelectorAll(".header-actions button, .header-actions a").forEach((el) => {
+            const txt = (el.textContent || "").trim();
+            const fn = el.getAttribute("onclick") || "";
+            if (txt.includes("Customer") || fn.includes("backToCustomerPage")) {
+                el.remove();
+            }
+        });
+    }
+
+    // Wrap submitOwnerLogin to persist owner session in localStorage
+    if (typeof window.submitOwnerLogin === "function" && !window.submitOwnerLogin._lsWrapped) {
+        const origLogin = window.submitOwnerLogin;
+        window.submitOwnerLogin = async function (...args) {
+            const res = await origLogin.apply(this, args);
+            if (sessionStorage.getItem(AUTH_KEY) === "true") {
+                localStorage.setItem(LS_AUTH, "true");
+                localStorage.setItem(LS_VIEW, "owner");
+                localStorage.setItem(LS_SUBVIEW, sessionStorage.getItem(OWNER_SUBVIEW_KEY) || "dashboard");
+            }
+            return res;
+        };
+        window.submitOwnerLogin._lsWrapped = true;
+    }
+
+    // Wrap lockOwnerPage to clear localStorage on explicit lock
+    if (typeof window.lockOwnerPage === "function" && !window.lockOwnerPage._lsWrapped) {
+        const origLock = window.lockOwnerPage;
+        window.lockOwnerPage = function (...args) {
+            localStorage.removeItem(LS_AUTH);
+            localStorage.setItem(LS_VIEW, "customer");
+            localStorage.setItem(LS_SUBVIEW, "dashboard");
+            return origLock.apply(this, args);
+        };
+        window.lockOwnerPage._lsWrapped = true;
+    }
+
+    // Wrap showOwnerSubView to persist subview
+    if (typeof window.showOwnerSubView === "function" && !window.showOwnerSubView._lsWrapped) {
+        const origSub = window.showOwnerSubView;
+        window.showOwnerSubView = function (subview) {
+            localStorage.setItem(LS_SUBVIEW, subview);
+            return origSub.apply(this, arguments);
+        };
+        window.showOwnerSubView._lsWrapped = true;
+    }
+
+    // Wrap setPageMode to keep owner top-right clean (no Customer button)
+    if (typeof window.setPageMode === "function" && !window.setPageMode._cleanWrapped) {
+        const origMode = window.setPageMode;
+        window.setPageMode = function (mode) {
+            if (mode === "owner" && localStorage.getItem(LS_AUTH) === "true") {
+                sessionStorage.setItem(AUTH_KEY, "true");
+                sessionStorage.setItem(VIEW_KEY, "owner");
+            }
+            const out = origMode.apply(this, arguments);
+            hideCustomerButtonEverywhere();
+            if (mode === "owner") {
+                const loginBtn = document.getElementById("corner-login-btn");
+                if (loginBtn) loginBtn.style.display = "none";
+            }
+            return out;
+        };
+        window.setPageMode._cleanWrapped = true;
+    }
+
+    hideCustomerButtonEverywhere();
+
+    const savedViewLs = localStorage.getItem(LS_VIEW) || "customer";
+    if (localStorage.getItem(LS_AUTH) === "true" && savedViewLs === "owner") {
+        setPageMode("owner");
+    }
 })();
 </script>
 <div class="device-orders-backdrop" id="device-orders-modal" onclick="if(event.target===this) closeDeviceOrdersModal()">
