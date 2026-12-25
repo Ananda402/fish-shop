@@ -1176,6 +1176,26 @@ body.owner-top-clean .corner-login-btn {
     min-width: 0 !important;
     padding: 0 !important;
 }
+.top-header .header-actions > :not(#corner-login-btn) {
+    display: none !important;
+}
+.order-count-badge {
+    position: absolute;
+    top: -7px;
+    right: -7px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #ef4444;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+}
     </style>
 </head>
 <body>
@@ -3397,6 +3417,41 @@ body.owner-top-clean .corner-login-btn {
     fixOrderButtonOnly();
     const mo = new MutationObserver(fixOrderButtonOnly);
     mo.observe(document.body, { childList: true, subtree: true });
+})();
+(function () {
+    const ORDER_KEY = "fish_shop_device_orders_v1";
+
+    function applyCleanHeader() {
+        const actions = document.querySelector(".top-header .header-actions");
+        const orderBtn = document.getElementById("corner-login-btn");
+        if (!actions || !orderBtn) return;
+
+        // Extra/stray siblings hide
+        Array.from(actions.children).forEach((el) => {
+            if (el !== orderBtn) el.style.setProperty("display", "none", "important");
+        });
+
+        let orders = [];
+        try {
+            orders = JSON.parse(localStorage.getItem(ORDER_KEY) || "[]");
+        } catch (_) {}
+        const count = Array.isArray(orders) ? orders.length : 0;
+
+        orderBtn.style.position = "relative";
+        orderBtn.innerHTML = `🛒 Order<span id="order-count-badge" class="order-count-badge" style="display:${count > 0 ? "inline-flex" : "none"}">${count > 0 ? count : ""}</span>`;
+        orderBtn.onclick = function (e) {
+            e.preventDefault();
+            if (typeof window.openDeviceOrdersModal === "function") {
+                window.openDeviceOrdersModal();
+            }
+        };
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", applyCleanHeader);
+    } else {
+        applyCleanHeader();
+    }
 })();
 </script>
 <div class="device-orders-backdrop" id="device-orders-modal" onclick="if(event.target===this) closeDeviceOrdersModal()">
