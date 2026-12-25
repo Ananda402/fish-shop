@@ -1355,14 +1355,6 @@ body.owner-top-clean .corner-login-btn {
     cursor: pointer;
     white-space: nowrap;
 }
-body:not(.owner-mode) #owner-page,
-body:not(.owner-mode) #owner-settings-card,
-body:not(.owner-mode) #owner-main-sections {
-    display: none !important;
-}
-body.owner-mode #customer-view {
-    display: none !important;
-}
     </style>
 </head>
 <body>
@@ -3456,19 +3448,15 @@ body.owner-mode #customer-view {
     const LS_VIEW = "fish_shop_active_view_ls";
     const LS_SUBVIEW = "fish_shop_owner_subview_ls";
 
-const _AUTH_KEY = typeof AUTH_KEY !== "undefined" ? AUTH_KEY : "fish_shop_owner_unlocked";
-    const _VIEW_KEY = typeof VIEW_KEY !== "undefined" ? VIEW_KEY : "fish_shop_active_view";
-    const _SUBVIEW_KEY = typeof OWNER_SUBVIEW_KEY !== "undefined" ? OWNER_SUBVIEW_KEY : "fish_shop_owner_subview";
-
     // Sync sessionStorage <-> localStorage so refresh does NOT log out owner
-    if (sessionStorage.getItem(_AUTH_KEY) === "true") {
+    if (sessionStorage.getItem(AUTH_KEY) === "true") {
         localStorage.setItem(LS_AUTH, "true");
-        localStorage.setItem(LS_VIEW, sessionStorage.getItem(_VIEW_KEY) || "owner");
-        localStorage.setItem(LS_SUBVIEW, sessionStorage.getItem(_SUBVIEW_KEY) || "dashboard");
+        localStorage.setItem(LS_VIEW, sessionStorage.getItem(VIEW_KEY) || "owner");
+        localStorage.setItem(LS_SUBVIEW, sessionStorage.getItem(OWNER_SUBVIEW_KEY) || "dashboard");
     } else if (localStorage.getItem(LS_AUTH) === "true") {
-        sessionStorage.setItem(_AUTH_KEY, "true");
-        sessionStorage.setItem(_VIEW_KEY, localStorage.getItem(LS_VIEW) || "owner");
-        sessionStorage.setItem(_SUBVIEW_KEY, localStorage.getItem(LS_SUBVIEW) || "dashboard");
+        sessionStorage.setItem(AUTH_KEY, "true");
+        sessionStorage.setItem(VIEW_KEY, localStorage.getItem(LS_VIEW) || "owner");
+        sessionStorage.setItem(OWNER_SUBVIEW_KEY, localStorage.getItem(LS_SUBVIEW) || "dashboard");
     }
 
     function hideCustomerButtonEverywhere() {
@@ -4178,45 +4166,6 @@ const _AUTH_KEY = typeof AUTH_KEY !== "undefined" ? AUTH_KEY : "fish_shop_owner_
     setInterval(mountCalendar, 700);
     mountCalendar();
     filterOrders();
-})();(function () {
-    function syncViewAndTitle() {
-        const isOwnerHash = (location.hash || "").includes("owner");
-        const isOwnerAuth =
-            sessionStorage.getItem("fish_shop_owner_unlocked") === "true" ||
-            localStorage.getItem("fish_shop_owner_unlocked_ls") === "true";
-
-        const ownerPage = document.getElementById("owner-page");
-        const customerView = document.getElementById("customer-view");
-        const titleEl = document.getElementById("main-page-title");
-
-        const ownerVisible =
-            isOwnerAuth &&
-            (isOwnerHash || (ownerPage && ownerPage.classList.contains("show")));
-
-        document.body.classList.toggle("owner-mode", !!ownerVisible);
-
-        if (!ownerVisible) {
-            if (ownerPage) ownerPage.classList.remove("show");
-            if (customerView) customerView.classList.remove("hidden");
-            if (titleEl && (titleEl.textContent || "").trim() === "Orders") {
-                titleEl.textContent = "🐟 Ananda Fish Shop";
-            }
-        }
-    }
-
-    if (typeof window.setPageMode === "function" && !window.setPageMode._viewSyncWrapped) {
-        const orig = window.setPageMode;
-        window.setPageMode = function (mode) {
-            const out = orig.apply(this, arguments);
-            syncViewAndTitle();
-            return out;
-        };
-        window.setPageMode._viewSyncWrapped = true;
-    }
-
-    window.addEventListener("hashchange", syncViewAndTitle);
-    setTimeout(syncViewAndTitle, 100);
-    syncViewAndTitle();
 })();
 </script>
 <div class="device-orders-backdrop" id="device-orders-modal" onclick="if(event.target===this) closeDeviceOrdersModal()">
