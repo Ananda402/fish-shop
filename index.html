@@ -1102,6 +1102,54 @@
             .fish-thumb { margin: 0; }
             td input { max-width: 185px; }
         }
+        .corner-login-btn { position: relative; }
+.order-count-badge {
+    position: absolute;
+    top: -7px;
+    right: -7px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #ef4444;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+}
+.device-orders-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 1200;
+}
+.device-orders-backdrop.show { display: flex; }
+.device-orders-card {
+    width: 100%;
+    max-width: 460px;
+    max-height: 82vh;
+    overflow-y: auto;
+    background: #fff;
+    border-radius: 14px;
+    padding: 18px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.25);
+}
+.device-order-item {
+    border: 1px solid #dbeafe;
+    background: #f8fafc;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    font-size: 13px;
+}
     </style>
 </head>
 <body>
@@ -1111,6 +1159,7 @@
 <div class="container" id="main-container">
     <div class="top-header">
         <div class="header-left">
+            <button type="button" id="top-fish-login-btn" onclick="openOwnerLoginModal()" aria-label="Owner Login" style="background:transparent;border:none;font-size:22px;line-height:1;padding:4px 6px;cursor:pointer;border-radius:8px;flex-shrink:0;">🐟</button>
             <button type="button" class="three-dot-btn" id="owner-menu-btn" aria-label="Menu" onclick="openSideMenu()">⋮</button>
             <h1 id="main-page-title">🐟 Ananda Fish Shop</h1>
         </div>
@@ -2820,6 +2869,173 @@
             loadFishes(true);
         }
     });
+    <div class="device-orders-backdrop" id="device-orders-modal" onclick="if(event.target===this) closeDeviceOrdersModal()">
+    <div class="device-orders-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <h3 style="margin:0;color:#005bb5;">🛒 এই ডিভাইসের অর্ডারসমূহ</h3>
+            <button type="button" class="side-menu-close" onclick="closeDeviceOrdersModal()">✕</button>
+        </div>
+        <div id="device-orders-list"></div>
+    </div>
+</div>
+(function () {
+    const DEVICE_ID_KEY = "fish_shop_device_id";
+    const DEVICE_ORDERS_KEY = "fish_shop_device_orders_v1";
+    const OWNER_TOKEN_KEY = "fish_shop_owner_token";
+
+    function getDeviceId() {
+        let id = localStorage.getItem(DEVICE_ID_KEY);
+        if (!id) {
+            id = "dev_" + Math.random().toString(36).slice(2, 10) + "_" + Date.now().toString(36);
+            localStorage.setItem(DEVICE_ID_KEY, id);
+        }
+        return id;
+    }
+
+    function getDeviceOrders() {
+        try {
+            const raw = JSON.parse(localStorage.getItem(DEVICE_ORDERS_KEY) || "[]");
+            return Array.isArray(raw) ? raw : [];
+        } catch (_) {
+            return [];
+        }
+    }
+
+    function saveDeviceOrder(entry) {
+        const list = getDeviceOrders();
+        list.unshift(entry);
+        localStorage.setItem(DEVICE_ORDERS_KEY, JSON.stringify(list));
+        syncOrderButton();
+    }
+
+    function ensureBadge(btn) {
+        let badge = document.getElementById("order-count-badge");
+        if (!badge) {
+            badge = document.createElement("span");
+            badge.id = "order-count-badge";
+            btn.appendChild(badge);
+        }
+        badge.className = "order-count-badge";
+        return badge;
+    }
+
+    function syncOrderButton() {
+        const btn = document.getElementById("corner-login-btn");
+        if (!btn) return;
+        const orders = getDeviceOrders();
+        const badge = ensureBadge(btn);
+        badge.textContent = String(orders.length);
+        badge.style.display = orders.length > 0 ? "inline-flex" : "none";
+
+        btn.innerHTML = "🛒 Order";
+        btn.appendChild(badge);
+        btn.onclick = function (e) {
+            e.preventDefault();
+            openDeviceOrdersModal();
+        };
+    }
+
+    window.openDeviceOrdersModal = function () {
+        const modal = document.getElementById("device-orders-modal");
+        const listEl = document.getElementById("device-orders-list");
+        if (!modal || !listEl) return;
+
+        const orders = getDeviceOrders();
+        const devId = getDeviceId();
+
+        if (!orders.length) {
+            listEl.innerHTML = `<p style="color:#6b7280;text-align:center;">এই ডিভাইস থেকে এখনো কোনো অর্ডার করা হয়নি।</p>`;
+        } else {
+            listEl.innerHTML = orders.map((o, idx) => {
+                const serial = orders.length - idx;
+                return `
+                    <div class="device-order-item">
+                        <div><b>#${serial}</b> — <b>${o.customer_name}</b> (${o.customer_phone})</div>
+                        <div>মাছ: <b>${o.fish_name}</b> — <b>${o.quantity} কেজি</b></div>
+                        <div>মোট দাম: <b>₹${o.total_price ?? "-"}</b> | সময়: ${o.created_at}</div>
+                        <div style="font-size:11px;color:#64748b;">Device: ${o.device_id || devId}</div>
+                    </div>
+                `;
+            }).join("");
+        }
+        modal.classList.add("show");
+    };
+
+    window.closeDeviceOrdersModal = function () {
+        const modal = document.getElementById("device-orders-modal");
+        if (modal) modal.classList.remove("show");
+    };
+
+    if (typeof window.submitOrder === "function") {
+        const origSubmitOrder = window.submitOrder;
+        window.submitOrder = async function (...args) {
+            const name = (document.getElementById("customer-name")?.value || "").trim() || "Customer";
+            const phone = (document.getElementById("customer-phone")?.value || "").trim();
+            const fishName = document.getElementById("fish-select")?.value || "";
+            const qty = parseFloat(document.getElementById("order-qty")?.value || "0");
+            const fishObj = Array.isArray(window.currentFishes)
+                ? window.currentFishes.find(f => f.name === fishName)
+                : null;
+            const estTotal = fishObj && qty > 0 ? (fishObj.price * qty).toFixed(2).replace(/\.00$/, "") : null;
+
+            const res = await origSubmitOrder.apply(this, args);
+
+            const resultEl = document.getElementById("order-result");
+            if (resultEl && resultEl.textContent && resultEl.textContent.includes("✅") && phone && fishName && qty > 0) {
+                saveDeviceOrder({
+                    device_id: getDeviceId(),
+                    customer_name: name,
+                    customer_phone: phone,
+                    fish_name: fishName,
+                    quantity: qty,
+                    total_price: estTotal,
+                    created_at: new Date().toLocaleString("bn-BD")
+                });
+            }
+            return res;
+        };
+    }
+
+    if (typeof window.setPageMode === "function") {
+        const origSetPageMode = window.setPageMode;
+        window.setPageMode = function (mode) {
+            const out = origSetPageMode.apply(this, arguments);
+            if (mode !== "owner") {
+                syncOrderButton();
+            }
+            return out;
+        };
+    }
+
+    // Attach Bearer token automatically for /admin and /owner requests if saved
+    const origFetch = window.fetch.bind(window);
+    window.fetch = function (input, init = {}) {
+        const url = typeof input === "string" ? input : (input && input.url) || "";
+        const token = sessionStorage.getItem(OWNER_TOKEN_KEY);
+        if (token && (url.includes("/admin/") || url.includes("/owner/settings") || url.includes("/owner/verify-update-credentials"))) {
+            const headers = new Headers(init.headers || {});
+            if (!headers.has("Authorization")) {
+                headers.set("Authorization", `Bearer ${token}`);
+            }
+            init = { ...init, headers };
+        }
+        return origFetch(input, init).then(async (resp) => {
+            if (url.includes("/owner/login") && resp.ok) {
+                try {
+                    const clone = resp.clone();
+                    const data = await clone.json();
+                    if (data && data.token) {
+                        sessionStorage.setItem(OWNER_TOKEN_KEY, data.token);
+                    }
+                } catch (_) {}
+            }
+            return resp;
+        });
+    };
+
+    getDeviceId();
+    syncOrderButton();
+})();
 </script>
 </body>
 </html>
