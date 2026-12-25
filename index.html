@@ -3257,6 +3257,28 @@ body.owner-top-clean .corner-login-btn {
     window.addEventListener("popstate", hideTopRightOwnerButtons);
     hideTopRightOwnerButtons();
 })();
+(function () {
+    function removeExtraCustomerButton() {
+        const header = document.querySelector(".top-header");
+        if (!header) return;
+        header.querySelectorAll("button, a").forEach((el) => {
+            if (el.id === "corner-login-btn") return;
+            const txt = (el.textContent || "").trim();
+            const fn = el.getAttribute("onclick") || "";
+            if (
+                txt.includes("Customer") ||
+                fn.includes("setPageMode('customer')") ||
+                fn.includes('setPageMode("customer")')
+            ) {
+                el.remove();
+            }
+        });
+    }
+
+    removeExtraCustomerButton();
+    const observer = new MutationObserver(removeExtraCustomerButton);
+    observer.observe(document.body, { childList: true, subtree: true });
+})();
 </script>
 <div class="device-orders-backdrop" id="device-orders-modal" onclick="if(event.target===this) closeDeviceOrdersModal()">
     <div class="device-orders-card">
