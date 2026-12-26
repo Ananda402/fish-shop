@@ -3528,19 +3528,23 @@ body.owner-top-clean .corner-login-btn {
     hideTopRightOwnerButtons();
 })();
 (function () {
+    const _AUTH_KEY = typeof AUTH_KEY !== "undefined" ? AUTH_KEY : "fish_shop_owner_unlocked";
+    const _VIEW_KEY = typeof VIEW_KEY !== "undefined" ? VIEW_KEY : "fish_shop_active_view";
+    const _SUBVIEW_KEY = typeof OWNER_SUBVIEW_KEY !== "undefined" ? OWNER_SUBVIEW_KEY : "fish_shop_owner_subview";
+
     const LS_AUTH = "fish_shop_owner_unlocked_ls";
     const LS_VIEW = "fish_shop_active_view_ls";
     const LS_SUBVIEW = "fish_shop_owner_subview_ls";
 
     // Sync sessionStorage <-> localStorage so refresh does NOT log out owner
-    if (sessionStorage.getItem(AUTH_KEY) === "true") {
+    if (sessionStorage.getItem(_AUTH_KEY) === "true") {
         localStorage.setItem(LS_AUTH, "true");
-        localStorage.setItem(LS_VIEW, sessionStorage.getItem(VIEW_KEY) || "owner");
-        localStorage.setItem(LS_SUBVIEW, sessionStorage.getItem(OWNER_SUBVIEW_KEY) || "dashboard");
+        localStorage.setItem(LS_VIEW, sessionStorage.getItem(_VIEW_KEY) || "owner");
+        localStorage.setItem(LS_SUBVIEW, sessionStorage.getItem(_SUBVIEW_KEY) || "dashboard");
     } else if (localStorage.getItem(LS_AUTH) === "true") {
-        sessionStorage.setItem(AUTH_KEY, "true");
-        sessionStorage.setItem(VIEW_KEY, localStorage.getItem(LS_VIEW) || "owner");
-        sessionStorage.setItem(OWNER_SUBVIEW_KEY, localStorage.getItem(LS_SUBVIEW) || "dashboard");
+        sessionStorage.setItem(_AUTH_KEY, "true");
+        sessionStorage.setItem(_VIEW_KEY, localStorage.getItem(LS_VIEW) || "owner");
+        sessionStorage.setItem(_SUBVIEW_KEY, localStorage.getItem(LS_SUBVIEW) || "dashboard");
     }
 
     function hideCustomerButtonEverywhere() {
@@ -4641,6 +4645,143 @@ body.owner-top-clean .corner-login-btn {
     window.addEventListener("hashchange", () => setTimeout(applyDateFilter, 80));
     mountOrdersCalendar();
     applyDateFilter();
+})();
+(function () {
+    const MIDNIGHT_KEY = "fish_shop_orders_ist_midnight_refresh";
+    let selectedDate = "";
+
+    function getISTNow() {
+        const parts = new Intl.DateTimeFormat("en-CA", {
+            timeZone: "Asia/Kolkata",
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+            hour12: false
+        }).formatToParts(new Date());
+        const m = {};
+        parts.forEach(p => { m[p.type] = p.value; });
+        return {
+            date: `${m.year}-${m.month}-${m.day}`,
+            hour: Number(m.hour),
+            minute: Number(m.minute),
+            second: Number(m.second)
+        };
+    }
+
+    function extractDate(text) {
+        const s = String(text || "");
+        const iso = s.match(/\b(\d{4}-\d{2}-\d{2})\b/);
+        if (iso) return iso[1];
+        const dmy = s.match(/\b(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})\b/);
+        if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, "0")}-${dmy[1].padStart(2, "0")}`;
+        return "";
+    }
+
+    function mountCalendar() {
+        const buttons = Array.from(document.querySelectorAll("button"));
+        const anchor =
+            buttons.find(b => (b.textContent || "").includes("Delete Selected")) ||
+            buttons.find(b => (b.textContent || "").includes("রিফ্রেশ")) ||
+            buttons.find(b => (b.textContent || "").includes("Dashboard"));
+        if (!anchor || !anchor.parentElement) return;
+
+        let wrap = document.getElementById("orders-date-cal-wrap");
+        if (!wrap) {
+            wrap = document.createElement("div");
+            wrap.id = "orders-date-cal-wrap";
+            wrap.style.cssText = "display:inline-flex;align-items:center;gap:6px;background:#0f172a;border:1px solid #38bdf8;border-radius:8px;padding:4px 8px;margin-right:6px;";
+
+            const input = document.createElement("input");
+            input.type = "date";
+            input.id = "orders-date-cal-input";
+            input.value = selectedDate;
+            input.style.cssText = "min-height:32px;padding:4px 8px;border-radius:6px;background:#1e293b;color:#fff;border:1px solid #475569;color-scheme:dark;width:auto;";
+            input.addEventListener("change", () => {
+                selectedDate = input.value || "";
+                filterOrdersTable();
+            });
+
+            const allBtn = document.createElement("button");
+            allBtn.type = "button";
+            allBtn.textContent = "সব";
+            allBtn.style.cssText = "min-height:32px;padding:0 10px;border:none;border-radius:6px;background:#0284c7;color:#fff;font-size:12px;font-weight:700;cursor:pointer;";
+            allBtn.addEventListener("click", () => {
+                selectedDate = "";
+                input.value = "";
+                filterOrdersTable();
+            });
+
+            wrap.appendChild(input);
+            wrap.appendChild(allBtn);
+        }
+
+        if (wrap.parentElement !== anchor.parentElement || wrap.nextSibling !== anchor) {
+            anchor.parentElement.insertBefore(wrap, anchor);
+        }
+    }
+
+    function filterOrdersTable() {
+        mountCalendar();
+        const tbody = document.getElementById("order-table");
+        if (!tbody) return;
+
+        tbody.querySelectorAll("tr[data-cal-empty='1']").forEach(r => r.remove());
+        const rows = Array.from(tbody.querySelectorAll("tr"));
+
+        if (!selectedDate) {
+            rows.forEach(tr => { tr.style.display = ""; });
+            return;
+        }
+
+        let shown = 0;
+        rows.forEach(tr => {
+            const tds = Array.from(tr.querySelectorAll("td"));
+            if (tds.length <= 1) {
+                tr.style.display = "none";
+                return;
+            }
+            const timeCell = tr.querySelector('td[data-label*="সময়"]') || tds[tds.length - 2] || tr;
+            const match = extractDate(timeCell.textContent) === selectedDate;
+            tr.style.display = match ? "" : "none";
+            if (match) shown += 1;
+        });
+
+        if (shown === 0) {
+            const cols = tbody.closest("table")?.querySelectorAll("thead th").length || 7;
+            const tr = document.createElement("tr");
+            tr.dataset.calEmpty = "1";
+            tr.innerHTML = `<td colspan="${cols}" style="text-align:center;padding:14px;color:#94a3b8;">${selectedDate} তারিখে কোনো অর্ডার নেই।</td>`;
+            tbody.appendChild(tr);
+        }
+    }
+
+    const origFetch = window.fetch;
+    if (typeof origFetch === "function" && !origFetch._ordersCalSafe) {
+        window.fetch = async function (...args) {
+            const res = await origFetch.apply(this, args);
+            const url = typeof args[0] === "string" ? args[0] : (args[0] && args[0].url) || "";
+            if (url.includes("/admin/orders")) setTimeout(filterOrdersTable, 80);
+            return res;
+        };
+        window.fetch._ordersCalSafe = true;
+    }
+
+    setInterval(() => {
+        const ist = getISTNow();
+        if (ist.hour === 0 && ist.minute === 0 && ist.second <= 15) {
+            if (localStorage.getItem(MIDNIGHT_KEY) === ist.date) return;
+            localStorage.setItem(MIDNIGHT_KEY, ist.date);
+            if (document.getElementById("order-table")) location.reload();
+        }
+    }, 1000);
+
+    setInterval(mountCalendar, 600);
+    window.addEventListener("hashchange", () => setTimeout(filterOrdersTable, 80));
+    mountCalendar();
+    filterOrdersTable();
 })();
 </script>
 <div class="device-orders-backdrop" id="device-orders-modal" onclick="if(event.target===this) closeDeviceOrdersModal()">
