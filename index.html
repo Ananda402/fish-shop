@@ -2583,9 +2583,9 @@ body.owner-logged-in #owner-main-sections tbody {
         navigateToAppRoute("customer", "dashboard", "replace");
     }
 
-    function renderPageMode(mode, subview = "dashboard") {
-        lockPageScroll(false);
-        const isLoggedIn = isOwnerAuthenticated();
+   function renderPageMode(mode, subview = "dashboard") {
+        if (typeof lockPageScroll === "function") lockPageScroll(false);
+        const isLoggedIn = typeof isOwnerAuthenticated === "function" ? isOwnerAuthenticated() : false;
         const showOwnerOnly = isLoggedIn && mode === "owner";
 
         const customerView = document.getElementById("customer-view");
@@ -2593,24 +2593,27 @@ body.owner-logged-in #owner-main-sections tbody {
         const menuBtn = document.getElementById("owner-menu-btn");
         const loginBtn = document.getElementById("corner-login-btn");
         const backBtn = document.getElementById("corner-back-btn");
+        const lockBtn = document.getElementById("corner-lock-btn");
         const pageTitle = document.getElementById("main-page-title");
 
         if (showOwnerOnly) {
-            customerView.classList.add("hidden");
-            ownerPage.classList.add("show");
-            menuBtn.style.display = "inline-flex";
-            loginBtn.style.display = "none";
-            backBtn.style.display = "inline-flex";
-            applyOwnerSubView(subview);
+            if (customerView) customerView.classList.add("hidden");
+            if (ownerPage) ownerPage.classList.add("show");
+            if (menuBtn) menuBtn.style.display = "inline-flex";
+            if (loginBtn) loginBtn.style.display = "none";
+            if (backBtn) backBtn.style.display = "inline-flex";
+            if (lockBtn) lockBtn.style.display = "inline-flex";
+            if (typeof applyOwnerSubView === "function") applyOwnerSubView(subview);
             window.scrollTo({ top: 0, behavior: "smooth" });
         } else {
-            customerView.classList.remove("hidden");
-            ownerPage.classList.remove("show");
-            menuBtn.style.display = "none";
-            loginBtn.style.display = "inline-flex";
-            backBtn.style.display = "none";
-            pageTitle.textContent = "🐟 Ananda Fish Shop";
-            loadFishes(true);
+            if (customerView) customerView.classList.remove("hidden");
+            if (ownerPage) ownerPage.classList.remove("show");
+            if (menuBtn) menuBtn.style.display = "none";
+            if (loginBtn) loginBtn.style.display = "inline-flex";
+            if (backBtn) backBtn.style.display = "none";
+            if (lockBtn) lockBtn.style.display = isLoggedIn ? "inline-flex" : "none";
+            if (pageTitle) pageTitle.textContent = "🐟 Ananda Fish Shop";
+            if (typeof loadFishes === "function") loadFishes(true);
             window.scrollTo({ top: 0, behavior: "smooth" });
         }
     }
