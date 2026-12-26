@@ -1533,12 +1533,6 @@ body.owner-logged-in #owner-main-sections tbody {
     font-weight: 700;
     cursor: pointer;
 }
-/* Keep only the first calendar group in Orders toolbar */
-#orders-cal-group ~ #orders-cal-group,
-#orders-cal-group ~ [id^="orders-cal-"]:not(#orders-cal-group),
-#orders-cal-group ~ .orders-cal-group {
-    display: none !important;
-}
     </style>
 </head>
 <body>
@@ -4135,60 +4129,6 @@ body.owner-logged-in #owner-main-sections tbody {
         }
         return null;
     }
-    (function () {
-    const KEEP_SELECTOR = "#orders-cal-group";
-
-    function killExtraOrderCalendars() {
-        const allInputs = Array.from(document.querySelectorAll('input[type="date"]'));
-        if (allInputs.length <= 1) return;
-
-        // First preference: official #orders-cal-group input
-        const keeperInput =
-            document.querySelector(`${KEEP_SELECTOR} input[type="date"]`) ||
-            allInputs[0];
-
-        const keeperBox =
-            keeperInput.closest(KEEP_SELECTOR) ||
-            keeperInput.parentElement;
-
-        allInputs.forEach((inp) => {
-            if (inp === keeperInput) return;
-
-            // Preserve selected date if keeper is empty
-            if (inp.value && !keeperInput.value) {
-                keeperInput.value = inp.value;
-                keeperInput.dispatchEvent(new Event("change", { bubbles: true }));
-            }
-
-            // Find the wrapper containing the date input + "সব" button
-            const wrapper =
-                inp.closest('[id^="orders-cal"], [class*="orders-cal"], .orders-cal-toolbar, .orders-cal-inline, .orders-date-filter-box') ||
-                inp.parentElement;
-
-            if (wrapper && wrapper !== keeperBox && !wrapper.contains(keeperInput)) {
-                wrapper.remove();
-            } else {
-                inp.remove();
-            }
-        });
-    }
-
-    // Run immediately, after render, and watch for any re-injections
-    killExtraOrderCalendars();
-    document.addEventListener("DOMContentLoaded", killExtraOrderCalendars);
-    window.addEventListener("load", () => {
-        killExtraOrderCalendars();
-        setTimeout(killExtraOrderCalendars, 300);
-        setTimeout(killExtraOrderCalendars, 1200);
-    });
-
-    if (document.body) {
-        new MutationObserver(killExtraOrderCalendars).observe(document.body, {
-            childList: true,
-            subtree: true
-        });
-    }
-})();
 
     function ensureOrdersCalendar() {
         const loc = getOrdersTargetContainer();
@@ -6421,6 +6361,7 @@ body.owner-logged-in #owner-main-sections tbody {
         observer.observe(document.body, { childList: true, subtree: true });
     }
 })();
+
 function keepSingleOrdersCalendar() {
   const boxes = Array.from(document.querySelectorAll('[id^="orders-cal"], [class*="orders-cal"]'));
   if (boxes.length <= 1) return;
