@@ -6361,69 +6361,6 @@ body.owner-logged-in #owner-main-sections tbody {
         observer.observe(document.body, { childList: true, subtree: true });
     }
 })();
-(function () {
-    function keepOnlyOneOrdersCalendar() {
-        const inputs = Array.from(document.querySelectorAll('input[type="date"]'));
-        if (inputs.length <= 1) return;
-
-        // Prefer the one inside #orders-cal-group as the single keeper
-        const primary =
-            document.querySelector('#orders-cal-group input[type="date"]') ||
-            inputs[0];
-
-        const keeperContainer =
-            primary.closest('#orders-cal-group, [id^="orders-cal"], [class*="orders-cal"]') ||
-            primary.parentElement;
-
-        inputs.forEach((inp) => {
-            if (inp === primary) return;
-            if (inp.value && !primary.value) {
-                primary.value = inp.value;
-                primary.dispatchEvent(new Event("change", { bubbles: true }));
-            }
-            const box =
-                inp.closest('#orders-cal-group, [id^="orders-cal"], [class*="orders-cal"], .orders-cal-toolbar, .orders-cal-inline, .orders-date-filter-box') ||
-                inp.parentElement;
-            if (box && box !== keeperContainer && box !== document.body) {
-                box.remove();
-            } else {
-                inp.remove();
-            }
-        });
-    }
-
-    keepOnlyOneOrdersCalendar();
-    setTimeout(keepOnlyOneOrdersCalendar, 250);
-    setTimeout(keepOnlyOneOrdersCalendar, 1000);
-
-    const obs = new MutationObserver(() => keepOnlyOneOrdersCalendar());
-    if (document.body) {
-        obs.observe(document.body, { childList: true, subtree: true });
-    }
-})();
-(function () {
-    function pruneDuplicateOrderCalendars() {
-        const keeper =
-            document.getElementById("orders-cal-group") ||
-            document.querySelector('input[type="date"]')?.closest("div");
-        const inputs = Array.from(document.querySelectorAll('input[type="date"]'));
-        if (inputs.length <= 1) return;
-
-        const keeperInput = keeper?.querySelector('input[type="date"]') || inputs[0];
-        inputs.forEach((inp) => {
-            if (inp === keeperInput) return;
-            const box = inp.closest("div");
-            if (box && box !== keeper && !box.contains(keeperInput)) {
-                box.remove();
-            } else {
-                inp.remove();
-            }
-        });
-    }
-
-    pruneDuplicateOrderCalendars();
-    setTimeout(pruneDuplicateOrderCalendars, 400);
-})();
 function keepSingleOrdersCalendar() {
   const boxes = Array.from(document.querySelectorAll('[id^="orders-cal"], [class*="orders-cal"]'));
   if (boxes.length <= 1) return;
