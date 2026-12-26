@@ -5869,6 +5869,243 @@ body.owner-logged-in #owner-main-sections tbody {
         }
     }, 1000);
 })();
+(function () {
+    const SUB_KEY = typeof OWNER_SUBVIEW_KEY !== "undefined" ? OWNER_SUBVIEW_KEY : "fish_shop_owner_subview";
+    const LS_SUB = "fish_shop_owner_subview_ls";
+    const MIDNIGHT_KEY = "fish_shop_orders_ist_midnight_done";
+    let currentFilterDate = "";
+
+    function detectView(el) {
+        const raw = (
+            (el.dataset?.subview || "") + " " +
+            (el.dataset?.view || "") + " " +
+            (el.id || "") + " " +
+            (el.getAttribute("onclick") || "") + " " +
+            (el.textContent || "")
+        ).toLowerCase();
+
+        if (raw.includes("add-fish") || raw.includes("add new fish") || raw.includes("নতুন মাছ")) return "add-fish";
+        if (raw.includes("orders") || raw.includes("অর্ডার")) return "orders";
+        if (raw.includes("settings") || raw.includes("সেটিং")) return "settings";
+        if (raw.includes("dashboard") || raw.includes("ড্যাশবোর্ড")) return "dashboard";
+        return null;
+    }
+
+    function ensureOrdersCalendarControl() {
+        const tbody = document.getElementById("order-table");
+        if (!tbody || document.getElementById("orders-date-filter-box")) return;
+
+        const ordersHeading =
+            tbody.closest("section, .card, .box, div")?.querySelector("h2, h3") ||
+            Array.from(document.querySelectorAll("h2, h3")).find(h => (h.textContent || "").includes("আগত অর্ডারসমূহ"));
+        const anchorBtn = Array.from(document.querySelectorAll("button")).find(b =>
+            ["Delete Selected", "রিফ্রেশ অর্ডার", "রিফ্রেশ"].some(k => (b.textContent || "").includes(k))
+        );
+
+        const box = document.createElement("div");
+        box.id = "orders-date-filter-box";
+        box.style.cssText = "display:inline-flex;align-items:center;gap:6px;margin:6px 8px 6px 0;padding:4px 8px;border-radius:8px;background:#0f172a;border:1px solid #38bdf8;vertical-align:middle;";
+
+        const dateInput = document.createElement("input");
+        dateInput.type = "date";
+        dateInput.id = "orders-date-filter-input";
+        dateInput.value = currentFilterDate;
+        dateInput.style.cssText = "min-height:34px;width:auto;padding:4px 8px;border-radius:6px;border:1px solid #475569;background:#1e293b;color:#fff;font-size:13px;color-scheme:dark;";
+        dateInput.addEventListener("change", () => {
+            currentFilterDate = dateInput.value || "";
+            applyOrdersCalendarFilter();
+        });
+
+        const clearBtn = document.createElement("button");
+        clearBtn.type = "button";
+        clearBtn.textContent = "সব";
+        clearBtn.style.cssText = "min-height:34px;padding:0 10px;border:none;border-radius:6px;background:#0284c7;color:#fff;font-size:12px;font-weight:700;cursor:pointer;";
+        clearBtn.addEventListener("click", () => {
+            currentFilterDate = "";
+            dateInput.value = "";
+            applyOrdersCalendarFilter();
+        });
+
+        box.append(dateInput, clearBtn);
+
+        if (anchorBtn?.parentElement) {
+            anchorBtn.parentElement.insertBefore(box, anchorBtn);
+        } else if (ordersHeading?.parentElement) {
+            ordersHeading.insertAdjacentElement("afterend", box);
+        }
+    }
+
+    function parseRowDate(text) {
+        const s = String(text || "");
+        const iso = s.match(/\b(\d{4}-\d{2}-\d{2})\b/);
+        if (iso) return iso[1];
+        const dmy = s.match(/\b(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})\b/);
+        return dmy ? `${dmy[3]}-${dmy[2].padStart(2, "0")}-${dmy[1].padStart(2, "0")}` : "";
+    }
+
+    function applyOrdersCalendarFilter() {
+        ensureOrdersCalendarControl();
+        const tbody = document.getElementById("order-table");
+        if (!tbody) return;
+
+        tbody.querySelectorAll("tr[data-cal-empty='1']").forEach(r => r.remove());
+        const rows = Array.from(tbody.querySelectorAll("tr"));
+
+        if (!currentFilterDate) {
+            rows.forEach(tr => { tr.style.display = ""; });
+            return;
+        }
+
+        let matched = 0;
+        rows.forEach(tr => {
+            const tds = Array.from(tr.querySelectorAll("td"));
+            if (tds.length <= 1) {
+                tr.style.display = "none";
+                return;
+            }
+            const timeCell = tr.querySelector('td[data-label*="সময়"]') || tds[tds.length - 2] || tr;
+            const ok = parseRowDate(timeCell.textContent) === currentFilterDate;
+            tr.style.display = ok ? "" : "none";
+            if (ok) matched += 1;
+        });
+
+        if (matched === 0) {
+            const cols = tbody.closest("table")?.querySelectorAll("thead th").length || 6;
+            const tr = document.createElement("tr");
+            tr.dataset.calEmpty = "1";
+            tr.innerHTML = `<td colspan="${cols}" style="text-align:center;padding:14px;color:#64748b;">${currentFilterDate} তারিখে কোনো অর্ডার নেই।</td>`;
+            tbody.appendChild(tr);
+        }
+    }
+
+    function openOwnerSubviewInstant(view) {
+        const target = view || "dashboard";
+        try {
+            sessionStorage.setItem(SUB_KEY, target);
+            localStorage.setItem(LS_SUB, target);
+        } catch (_) {}
+
+        const customerView = document.getElementById("customer-view");
+        const ownerPage = document.getElementById("owner-page");
+        const settingsCard = document.getElementById("owner-settings-card");
+        const mainSections = document.getElementById("owner-main-sections");
+        const pageTitle = document.getElementById("main-page-title");
+
+        customerView?.classList.add("hidden");
+        if (ownerPage) {
+            ownerPage.classList.add("show");
+            ownerPage.style.display = "block";
+        }
+
+        // Close drawer immediately
+        document.getElementById("side-menu-backdrop")?.classList.remove("show");
+        document.getElementById("side-menu-drawer")?.classList.remove("open");
+
+        // Active button highlight
+        document.querySelectorAll(".side-menu-item, #side-menu-drawer button, #side-menu-drawer a").forEach(btn => {
+            btn.classList.toggle("active", detectView(btn) === target);
+        });
+
+        if (target === "settings") {
+            if (mainSections) mainSections.classList.add("hidden");
+            if (settingsCard) {
+                settingsCard.classList.add("show");
+                settingsCard.style.display = "block";
+            }
+            if (pageTitle) pageTitle.textContent = "⚙️ Owner Settings";
+            if (typeof window.loadOwnerSettingsData === "function") window.loadOwnerSettingsData();
+            settingsCard?.scrollIntoView({ behavior: "auto", block: "start" });
+            return;
+        }
+
+        if (settingsCard) {
+            settingsCard.classList.remove("show");
+            settingsCard.style.display = "none";
+        }
+        if (mainSections) {
+            mainSections.classList.remove("hidden");
+            mainSections.style.display = "block";
+        }
+
+        // Ensure all sections inside owner-main-sections are visible
+        mainSections?.querySelectorAll("table, h2, .add-form-grid, .order-box, .owner-page-banner").forEach(el => {
+            if (getComputedStyle(el).display === "none") el.style.display = "";
+        });
+
+        if (target === "dashboard") {
+            if (pageTitle) pageTitle.textContent = "Owner Dashboard";
+            if (typeof window.loadAdminFishes === "function") window.loadAdminFishes();
+            if (typeof window.loadOrders === "function") Promise.resolve(window.loadOrders()).then(applyOrdersCalendarFilter);
+            ownerPage?.scrollIntoView({ behavior: "auto", block: "start" });
+        } else if (target === "add-fish") {
+            if (pageTitle) pageTitle.textContent = "➕ Add New Fish";
+            const addHeading = Array.from(document.querySelectorAll("h2, h3")).find(h => (h.textContent || "").includes("নতুন মাছ যোগ করুন"));
+            (addHeading || document.getElementById("fish-name"))?.scrollIntoView({ behavior: "auto", block: "start" });
+            setTimeout(() => document.getElementById("fish-name")?.focus(), 40);
+        } else if (target === "orders") {
+            if (pageTitle) pageTitle.textContent = "📦 Orders";
+            ensureOrdersCalendarControl();
+            if (typeof window.loadOrders === "function") {
+                Promise.resolve(window.loadOrders()).then(applyOrdersCalendarFilter);
+            } else {
+                applyOrdersCalendarFilter();
+            }
+            const orderHeading = Array.from(document.querySelectorAll("h2, h3")).find(h => (h.textContent || "").includes("আগত অর্ডারসমূহ"));
+            (orderHeading || document.getElementById("order-table"))?.scrollIntoView({ behavior: "auto", block: "start" });
+        }
+    }
+
+    // Capture-phase delegation so drawer clicks switch IMMEDIATELY with zero reload
+    document.addEventListener("click", function (e) {
+        const item = e.target.closest(".side-menu-item, #side-menu-drawer button, #side-menu-drawer a");
+        if (!item) return;
+        const target = detectView(item);
+        if (!target) return;
+
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        openOwnerSubviewInstant(target);
+    }, true);
+
+    // Keep calendar filter intact after loadOrders()
+    if (typeof window.loadOrders === "function" && !window.loadOrders._calWrapped) {
+        const origLoadOrders = window.loadOrders;
+        window.loadOrders = async function (...args) {
+            const res = await origLoadOrders.apply(this, args);
+            applyOrdersCalendarFilter();
+            return res;
+        };
+        window.loadOrders._calWrapped = true;
+    }
+
+    // Daily 00:00:00 IST auto-refresh for Orders view
+    function getISTNow() {
+        const parts = new Intl.DateTimeFormat("en-CA", {
+            timeZone: "Asia/Kolkata",
+            year: "numeric", month: "2-digit", day: "2-digit",
+            hour: "2-digit", minute: "2-digit", second: "2-digit",
+            hour12: false
+        }).formatToParts(new Date());
+        const m = Object.fromEntries(parts.map(p => [p.type, p.value]));
+        return { date: `${m.year}-${m.month}-${m.day}`, hour: +m.hour, minute: +m.minute, second: +m.second };
+    }
+
+    setInterval(() => {
+        const ist = getISTNow();
+        if (ist.hour === 0 && ist.minute === 0 && ist.second <= 15) {
+            if (localStorage.getItem(MIDNIGHT_KEY) === ist.date) return;
+            localStorage.setItem(MIDNIGHT_KEY, ist.date);
+            currentFilterDate = "";
+            const input = document.getElementById("orders-date-filter-input");
+            if (input) input.value = "";
+            if (document.getElementById("order-table")) {
+                location.reload();
+            }
+        }
+    }, 1000);
+
+    ensureOrdersCalendarControl();
+})();
 </script>
 <div class="device-orders-backdrop" id="device-orders-modal" onclick="if(event.target===this) closeDeviceOrdersModal()">
     <div class="device-orders-card">
