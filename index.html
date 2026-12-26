@@ -6512,6 +6512,29 @@ body.owner-logged-in #owner-main-sections tbody {
         observer.observe(document.body, { childList: true, subtree: true });
     }
 })();
+(function () {
+    function pruneDuplicateOrderCalendars() {
+        const keeper =
+            document.getElementById("orders-cal-group") ||
+            document.querySelector('input[type="date"]')?.closest("div");
+        const inputs = Array.from(document.querySelectorAll('input[type="date"]'));
+        if (inputs.length <= 1) return;
+
+        const keeperInput = keeper?.querySelector('input[type="date"]') || inputs[0];
+        inputs.forEach((inp) => {
+            if (inp === keeperInput) return;
+            const box = inp.closest("div");
+            if (box && box !== keeper && !box.contains(keeperInput)) {
+                box.remove();
+            } else {
+                inp.remove();
+            }
+        });
+    }
+
+    pruneDuplicateOrderCalendars();
+    setTimeout(pruneDuplicateOrderCalendars, 400);
+})();
 </script>
 <div class="device-orders-backdrop" id="device-orders-modal" onclick="if(event.target===this) closeDeviceOrdersModal()">
     <div class="device-orders-card">
