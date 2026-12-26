@@ -1767,7 +1767,6 @@ body.owner-logged-in #owner-main-sections tbody {
         <div class="login-status-msg" id="login-status-msg"></div>
     </div>
 </div>
-
 <script>
     const API_URL = "";
     const OWNER_SECURITY_EMAIL = "anandajana8487@gmail.com";
@@ -4333,6 +4332,8 @@ body.owner-logged-in #owner-main-sections tbody {
             tbody.appendChild(tr);
         }
     }
+    window.AUTH_KEY = window.AUTH_KEY || "fish_shop_owner_unlocked";
+var AUTH_KEY = window.AUTH_KEY;
 
     const origFetch = window.fetch;
     if (typeof origFetch === "function" && !origFetch._ordersCalHooked) {
