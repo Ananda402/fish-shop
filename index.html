@@ -1391,6 +1391,54 @@ body.owner-top-clean .corner-login-btn {
     cursor: pointer;
     white-space: nowrap;
 }
+.orders-header-flex {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+.orders-right-controls {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+}
+.orders-cal-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #0f172a;
+    border: 1px solid #38bdf8;
+    border-radius: 10px;
+    padding: 4px 8px;
+    min-height: 40px;
+}
+.orders-cal-date {
+    min-height: 32px !important;
+    padding: 4px 8px !important;
+    width: auto !important;
+    min-width: 138px;
+    font-size: 13px !important;
+    border-radius: 7px !important;
+    background: #1e293b !important;
+    color: #f8fafc !important;
+    border: 1px solid #475569 !important;
+    color-scheme: dark;
+}
+.orders-cal-clear {
+    min-height: 32px;
+    padding: 0 10px;
+    border: none;
+    border-radius: 7px;
+    background: #0284c7;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
     </style>
 </head>
 <body>
@@ -4405,6 +4453,194 @@ body.owner-top-clean .corner-login-btn {
     ensureOrdersCalendar();
     applyOrdersDateFilter();
     scheduleISTMidnightOrdersRefresh();
+})();
+(function () {
+    const LS_AUTH = "fish_shop_owner_unlocked_ls";
+    const LS_VIEW = "fish_shop_active_view_ls";
+    const LS_SUBVIEW = "fish_shop_owner_subview_ls";
+    const MIDNIGHT_REFRESH_KEY = "fish_shop_orders_ist_midnight_done";
+
+    const _AUTH_KEY = typeof AUTH_KEY !== "undefined" ? AUTH_KEY : "fish_shop_owner_unlocked";
+    const _VIEW_KEY = typeof VIEW_KEY !== "undefined" ? VIEW_KEY : "fish_shop_active_view";
+    const _SUB_KEY = typeof OWNER_SUBVIEW_KEY !== "undefined" ? OWNER_SUBVIEW_KEY : "fish_shop_owner_subview";
+
+    let activeDate = "";
+
+    // Sync sessionStorage <-> localStorage so refresh/midnight reload never logs out owner
+    if (sessionStorage.getItem(_AUTH_KEY) === "true") {
+        localStorage.setItem(LS_AUTH, "true");
+        localStorage.setItem(LS_VIEW, sessionStorage.getItem(_VIEW_KEY) || "owner");
+        localStorage.setItem(LS_SUBVIEW, sessionStorage.getItem(_SUB_KEY) || "dashboard");
+    } else if (localStorage.getItem(LS_AUTH) === "true") {
+        sessionStorage.setItem(_AUTH_KEY, "true");
+        sessionStorage.setItem(_VIEW_KEY, localStorage.getItem(LS_VIEW) || "owner");
+        sessionStorage.setItem(_SUB_KEY, localStorage.getItem(LS_SUBVIEW) || "dashboard");
+    }
+
+    function getISTParts() {
+        const parts = new Intl.DateTimeFormat("en-CA", {
+            timeZone: "Asia/Kolkata",
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+            hour12: false
+        }).formatToParts(new Date());
+        const m = {};
+        parts.forEach(p => { m[p.type] = p.value; });
+        return {
+            date: `${m.year}-${m.month}-${m.day}`,
+            hour: parseInt(m.hour, 10),
+            minute: parseInt(m.minute, 10),
+            second: parseInt(m.second, 10)
+        };
+    }
+
+    function parseRowDate(str) {
+        const s = String(str || "").trim();
+        const iso = s.match(/\b(\d{4}-\d{2}-\d{2})\b/);
+        if (iso) return iso[1];
+        const dmy = s.match(/\b(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})\b/);
+        if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, "0")}-${dmy[1].padStart(2, "0")}`;
+        return "";
+    }
+
+    function getOrdersBar() {
+        const buttons = Array.from(document.querySelectorAll("button"));
+        const refreshBtn = buttons.find(b => (b.textContent || "").includes("রিফ্রেশ"));
+        if (refreshBtn && refreshBtn.parentElement) return refreshBtn.parentElement;
+
+        const delBtn = buttons.find(b => (b.textContent || "").includes("Delete Selected"));
+        if (delBtn && delBtn.parentElement) return delBtn.parentElement;
+
+        const heading = Array.from(document.querySelectorAll("h1, h2, h3, div"))
+            .find(el => (el.textContent || "").trim().startsWith("আগত অর্ডারসমূহ"));
+        if (!heading || !heading.parentElement) return null;
+
+        heading.parentElement.classList.add("orders-header-flex");
+        let rightBox = document.getElementById("orders-right-controls");
+        if (!rightBox) {
+            rightBox = document.createElement("div");
+            rightBox.id = "orders-right-controls";
+            rightBox.className = "orders-right-controls";
+            heading.parentElement.appendChild(rightBox);
+        }
+        return rightBox;
+    }
+
+    function mountOrdersCalendar() {
+        const bar = getOrdersBar();
+        if (!bar) return;
+
+        let pill = document.getElementById("orders-cal-pill");
+        if (!pill) {
+            pill = document.createElement("div");
+            pill.id = "orders-cal-pill";
+            pill.className = "orders-cal-pill";
+
+            const input = document.createElement("input");
+            input.type = "date";
+            input.id = "orders-cal-date";
+            input.className = "orders-cal-date";
+            input.value = activeDate;
+            input.addEventListener("change", () => {
+                activeDate = input.value || "";
+                applyDateFilter();
+            });
+
+            const clearBtn = document.createElement("button");
+            clearBtn.type = "button";
+            clearBtn.className = "orders-cal-clear";
+            clearBtn.textContent = "সব";
+            clearBtn.addEventListener("click", () => {
+                activeDate = "";
+                input.value = "";
+                applyDateFilter();
+            });
+
+            pill.appendChild(input);
+            pill.appendChild(clearBtn);
+        }
+
+        if (pill.parentElement !== bar || bar.firstElementChild !== pill) {
+            bar.insertBefore(pill, bar.firstElementChild);
+        }
+    }
+
+    function applyDateFilter() {
+        mountOrdersCalendar();
+        const tbody = document.getElementById("order-table");
+        if (!tbody) return;
+
+        tbody.querySelectorAll("tr[data-cal-empty='1']").forEach(el => el.remove());
+        const rows = Array.from(tbody.querySelectorAll("tr"));
+
+        if (!activeDate) {
+            rows.forEach(tr => { tr.style.display = ""; });
+            return;
+        }
+
+        let visible = 0;
+        rows.forEach(tr => {
+            const tds = Array.from(tr.querySelectorAll("td"));
+            if (tds.length <= 1) {
+                tr.style.display = "none";
+                return;
+            }
+            const timeTd =
+                tr.querySelector('td[data-label*="সময়"]') ||
+                tds.find(td => /\d{4}-\d{2}-\d{2}|\d{1,2}[\/\-]\d{1,2}[\/\-]\d{4}/.test(td.textContent || "")) ||
+                tds[tds.length - 2];
+
+            const rowDate = parseRowDate(timeTd ? timeTd.textContent : tr.textContent);
+            const match = rowDate === activeDate;
+            tr.style.display = match ? "" : "none";
+            if (match) visible += 1;
+        });
+
+        if (visible === 0) {
+            const cols = tbody.closest("table")?.querySelectorAll("thead th").length || 7;
+            const tr = document.createElement("tr");
+            tr.dataset.calEmpty = "1";
+            tr.innerHTML = `<td colspan="${cols}" style="text-align:center;padding:14px;color:#94a3b8;">${activeDate} তারিখে কোনো অর্ডার নেই।</td>`;
+            tbody.appendChild(tr);
+        }
+    }
+
+    const origFetch = window.fetch;
+    if (typeof origFetch === "function" && !origFetch._ordersCalHooked) {
+        window.fetch = async function (...args) {
+            const res = await origFetch.apply(this, args);
+            const url = typeof args[0] === "string" ? args[0] : (args[0] && args[0].url) || "";
+            if (url.includes("/admin/orders")) {
+                setTimeout(applyDateFilter, 80);
+            }
+            return res;
+        };
+        window.fetch._ordersCalHooked = true;
+    }
+
+    // IST Midnight (00:00) auto-refresh for Orders page
+    setInterval(() => {
+        const ist = getISTParts();
+        if (ist.hour === 0 && ist.minute === 0 && ist.second <= 15) {
+            if (localStorage.getItem(MIDNIGHT_REFRESH_KEY) === ist.date) return;
+            localStorage.setItem(MIDNIGHT_REFRESH_KEY, ist.date);
+            activeDate = "";
+            const input = document.getElementById("orders-cal-date");
+            if (input) input.value = "";
+            if (location.hash.includes("orders") || (document.body.innerText || "").includes("আগত অর্ডারসমূহ")) {
+                location.reload();
+            }
+        }
+    }, 1000);
+
+    setInterval(mountOrdersCalendar, 500);
+    window.addEventListener("hashchange", () => setTimeout(applyDateFilter, 80));
+    mountOrdersCalendar();
+    applyDateFilter();
 })();
 </script>
 <div class="device-orders-backdrop" id="device-orders-modal" onclick="if(event.target===this) closeDeviceOrdersModal()">
