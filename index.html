@@ -4,6 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>🐟 Ananda Fish Shop</title>
+    <script>
+  window.AUTH_KEY = window.AUTH_KEY || "fish_shop_owner_unlocked";
+  window.VIEW_KEY = window.VIEW_KEY || "fish_shop_active_view";
+  window.OWNER_SUBVIEW_KEY = window.OWNER_SUBVIEW_KEY || "fish_shop_owner_subview";
+  var AUTH_KEY = window.AUTH_KEY;
+  var VIEW_KEY = window.VIEW_KEY;
+  var OWNER_SUBVIEW_KEY = window.OWNER_SUBVIEW_KEY;
+</script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
@@ -4350,6 +4358,10 @@ body.owner-logged-in #owner-main-sections tbody {
     filterOrders();
 })();
 (function () {
+    const AUTH_K = typeof AUTH_KEY !== "undefined" ? AUTH_KEY : "fish_shop_owner_unlocked";
+    const VIEW_K = typeof VIEW_KEY !== "undefined" ? VIEW_KEY : "fish_shop_active_view";
+    const SUB_K = typeof OWNER_SUBVIEW_KEY !== "undefined" ? OWNER_SUBVIEW_KEY : "fish_shop_owner_subview";
+
     const LS_AUTH = "fish_shop_owner_unlocked_ls";
     const LS_VIEW = "fish_shop_active_view_ls";
     const LS_SUBVIEW = "fish_shop_owner_subview_ls";
@@ -4358,14 +4370,14 @@ body.owner-logged-in #owner-main-sections tbody {
     let selectedOrderDate = "";
 
     // Keep sessionStorage <-> localStorage synced so refresh never logs out owner
-    if (sessionStorage.getItem(AUTH_KEY) === "true") {
+    if (sessionStorage.getItem(AUTH_K) === "true") {
         localStorage.setItem(LS_AUTH, "true");
-        localStorage.setItem(LS_VIEW, sessionStorage.getItem(VIEW_KEY) || "owner");
-        localStorage.setItem(LS_SUBVIEW, sessionStorage.getItem(OWNER_SUBVIEW_KEY) || "dashboard");
+        localStorage.setItem(LS_VIEW, sessionStorage.getItem(VIEW_K) || "owner");
+        localStorage.setItem(LS_SUBVIEW, sessionStorage.getItem(SUB_K) || "dashboard");
     } else if (localStorage.getItem(LS_AUTH) === "true") {
-        sessionStorage.setItem(AUTH_KEY, "true");
-        sessionStorage.setItem(VIEW_KEY, localStorage.getItem(LS_VIEW) || "owner");
-        sessionStorage.setItem(OWNER_SUBVIEW_KEY, localStorage.getItem(LS_SUBVIEW) || "dashboard");
+        sessionStorage.setItem(AUTH_K, "true");
+        sessionStorage.setItem(VIEW_K, localStorage.getItem(LS_VIEW) || "owner");
+        sessionStorage.setItem(SUB_K, localStorage.getItem(LS_SUBVIEW) || "dashboard");
     }
 
     function getISTDateParts() {
