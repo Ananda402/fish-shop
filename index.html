@@ -6359,6 +6359,46 @@ body.owner-logged-in #owner-main-sections tbody {
 
     ensureOrdersCalendar();
 })();
+(function () {
+    const KEEP_ID = "orders-cal-group";
+
+    function removeExtraCalendars() {
+        const keeper = document.getElementById(KEEP_ID);
+        const allDateInputs = Array.from(document.querySelectorAll('input[type="date"]'));
+
+        allDateInputs.forEach((input) => {
+            const box = input.closest('[id^="orders-cal"], [class*="orders-cal"], .orders-cal-toolbar, .orders-cal-inline, .orders-date-filter-box') || input.parentElement;
+            if (!box) return;
+
+            if (keeper && (box === keeper || keeper.contains(box))) {
+                return;
+            }
+
+            // Preserve any selected date if the keeper is currently empty
+            const keeperInput = keeper ? keeper.querySelector('input[type="date"]') : null;
+            if (keeperInput && !keeperInput.value && input.value) {
+                keeperInput.value = input.value;
+                keeperInput.dispatchEvent(new Event("change", { bubbles: true }));
+            }
+
+            if (box !== document.body && box.parentElement) {
+                box.remove();
+            }
+        });
+    }
+
+    removeExtraCalendars();
+
+    const observer = new MutationObserver(() => {
+        if (document.querySelectorAll('input[type="date"]').length > 1) {
+            removeExtraCalendars();
+        }
+    });
+
+    if (document.body) {
+        observer.observe(document.body, { childList: true, subtree: true });
+    }
+})();
 </script>
 <div class="device-orders-backdrop" id="device-orders-modal" onclick="if(event.target===this) closeDeviceOrdersModal()">
     <div class="device-orders-card">
