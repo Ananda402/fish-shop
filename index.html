@@ -6372,6 +6372,32 @@ function keepSingleOrdersCalendar() {
     }
   });
 }
+(function () {
+    function pruneOnce() {
+        const inputs = Array.from(document.querySelectorAll('input[type="date"]'));
+        if (inputs.length <= 1) return;
+
+        const keeperInput =
+            document.querySelector('#orders-cal-group input[type="date"]') ||
+            inputs[0];
+        const keeperBox = keeperInput.closest("#orders-cal-group") || keeperInput.parentElement;
+
+        inputs.forEach((inp) => {
+            if (inp === keeperInput) return;
+            const box = inp.closest('[id^="orders-cal"], [class*="orders-cal"]') || inp.parentElement;
+            if (box && box !== keeperBox && !box.contains(keeperInput)) {
+                box.remove();
+            } else {
+                inp.remove();
+            }
+        });
+    }
+
+    window.addEventListener("load", () => {
+        setTimeout(pruneOnce, 300);
+        setTimeout(pruneOnce, 1200);
+    });
+})();
 </script>
 <div class="device-orders-backdrop" id="device-orders-modal" onclick="if(event.target===this) closeDeviceOrdersModal()">
     <div class="device-orders-card">
