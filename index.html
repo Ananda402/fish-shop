@@ -4424,44 +4424,6 @@ body.owner-logged-in #owner-main-sections tbody {
         return anchor && anchor.parentElement ? { parent: anchor.parentElement, before: anchor } : null;
     }
 
-    function ensureOrdersCalendar() {
-        const loc = findOrdersToolbar();
-        if (!loc) return;
-
-        let group = document.getElementById("orders-cal-group");
-        if (!group) {
-            group = document.createElement("div");
-            group.id = "orders-cal-group";
-            group.className = "orders-cal-group";
-
-            const input = document.createElement("input");
-            input.type = "date";
-            input.id = "orders-cal-input";
-            input.className = "orders-cal-input";
-            input.value = selectedOrderDate;
-            input.addEventListener("change", () => {
-                selectedOrderDate = input.value || "";
-                applyOrdersDateFilter();
-            });
-
-            const resetBtn = document.createElement("button");
-            resetBtn.type = "button";
-            resetBtn.className = "orders-cal-reset";
-            resetBtn.textContent = "সব";
-            resetBtn.addEventListener("click", () => {
-                selectedOrderDate = "";
-                input.value = "";
-                applyOrdersDateFilter();
-            });
-
-            group.appendChild(input);
-            group.appendChild(resetBtn);
-        }
-
-        if (group.parentElement !== loc.parent || group.nextSibling !== loc.before) {
-            loc.parent.insertBefore(group, loc.before);
-        }
-    }
 
     function applyOrdersDateFilter() {
         ensureOrdersCalendar();
@@ -6535,6 +6497,16 @@ body.owner-logged-in #owner-main-sections tbody {
     pruneDuplicateOrderCalendars();
     setTimeout(pruneDuplicateOrderCalendars, 400);
 })();
+function keepSingleOrdersCalendar() {
+  const boxes = Array.from(document.querySelectorAll('[id^="orders-cal"], [class*="orders-cal"]'));
+  if (boxes.length <= 1) return;
+  const primary = document.getElementById("orders-cal-group") || boxes[0];
+  boxes.forEach((el) => {
+    if (el !== primary && el.querySelector('input[type="date"]')) {
+      el.remove();
+    }
+  });
+}
 </script>
 <div class="device-orders-backdrop" id="device-orders-modal" onclick="if(event.target===this) closeDeviceOrdersModal()">
     <div class="device-orders-card">
