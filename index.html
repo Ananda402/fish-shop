@@ -1543,6 +1543,15 @@ body.owner-logged-in #owner-main-sections tbody {
 .orders-cal-group:not(:last-of-type) {
     display: none !important;
 }
+
+#orders-cal-dock,
+.orders-cal-dock,
+#orders-date-filter-wrap ~ #orders-date-filter-wrap,
+#orders-date-filter-wrap ~ [id*="date-filter"],
+#orders-date-filter-wrap ~ [id*="orders-cal"] {
+    display: none !important;
+}
+
     </style>
 </head>
 <body>
@@ -6419,51 +6428,50 @@ function keepSingleOrdersCalendar() {
 </div>
 <script>
 (function () {
-  window.AUTH_KEY = window.AUTH_KEY || "fish_shop_owner_unlocked";
+    window.AUTH_KEY = window.AUTH_KEY || "fish_shop_owner_unlocked";
 
-  function lockSingleOrdersCalendar() {
-    const refreshBtn = Array.from(document.querySelectorAll("button")).find(
-      (b) => b.textContent && b.textContent.includes("রিফ্রেশ")
-    );
-    const toolbar = refreshBtn ? refreshBtn.parentElement : null;
-    if (!toolbar) return;
+    function removeDuplicateOrdersCalendars() {
+        const keepWrap = document.getElementById("orders-date-filter-wrap");
+        const dock = document.getElementById("orders-cal-dock");
+        if (dock) dock.remove();
 
-    const inputs = Array.from(toolbar.querySelectorAll('input[type="date"]'));
-    if (inputs.length === 0) return;
+        document.querySelectorAll(".orders-cal-dock").forEach((el) => el.remove());
 
-    // Prefer the input that already has a date value; otherwise keep the first one
-    const keeperInput = inputs.find((inp) => inp.value) || inputs[0];
+        const toolbar = keepWrap ? keepWrap.parentElement : null;
+        if (!toolbar) return;
 
-    let keeperChild = keeperInput;
-    while (keeperChild && keeperChild.parentElement !== toolbar) {
-      keeperChild = keeperChild.parentElement;
+        const dateInputs = Array.from(toolbar.querySelectorAll('input[type="date"]'));
+        const keeperInput =
+            (keepWrap && keepWrap.querySelector('input[type="date"]')) ||
+            dateInputs[0];
+
+        dateInputs.forEach((inp) => {
+            if (inp === keeperInput) return;
+            const box = inp.closest("div");
+            if (box && box !== toolbar && box !== keepWrap) {
+                box.remove();
+            } else {
+                inp.remove();
+            }
+        });
+
+        Array.from(toolbar.children).forEach((child) => {
+            if (child === keepWrap) return;
+            const txt = (child.textContent || "").trim();
+            if (!child.querySelector('input[type="date"]') && txt === "সব") {
+                child.remove();
+            }
+        });
     }
 
-    Array.from(toolbar.children).forEach((child) => {
-      if (child === keeperChild) return;
-      if (child.contains(refreshBtn)) return;
+    function runOnce() {
+        try {
+            removeDuplicateOrdersCalendars();
+        } catch (e) {}
+    }
 
-      const text = (child.textContent || "").trim();
-      const hasDate = Boolean(child.querySelector('input[type="date"]') || child.matches('input[type="date"]'));
-      const isOnlyAllBtn = !hasDate && text === "সব";
-
-      if (hasDate || isOnlyAllBtn) {
-        child.remove();
-      }
-    });
-  }
-
-  function runCleanup() {
-    try {
-      lockSingleOrdersCalendar();
-    } catch (e) {}
-  }
-
-  [100, 400, 1000, 2000].forEach((ms) => setTimeout(runCleanup, ms));
-  window.addEventListener("load", () => {
-    runCleanup();
-    setTimeout(runCleanup, 800);
-  });
+    [150, 500, 1200].forEach((ms) => setTimeout(runOnce, ms));
+    window.addEventListener("load", () => setTimeout(runOnce, 400));
 })();
 </script>
 </body>
