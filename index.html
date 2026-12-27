@@ -1538,6 +1538,11 @@ body.owner-logged-in #owner-main-sections tbody {
 #orders-cal-group ~ .orders-cal-group {
   display: none !important;
 }
+/* Orders toolbar: keep only the last calendar group */
+#order-table ~ * [id^="orders-cal-group"],
+.orders-cal-group:not(:last-of-type) {
+    display: none !important;
+}
     </style>
 </head>
 <body>
@@ -6415,58 +6420,47 @@ function keepSingleOrdersCalendar() {
 <script>
 (function () {
   window.AUTH_KEY = window.AUTH_KEY || "fish_shop_owner_unlocked";
-  var AUTH_KEY = window.AUTH_KEY;
 
-  function keepOnlyWorkingCalendar() {
+  function pruneToOneOrdersCalendar() {
     const refreshBtn = Array.from(document.querySelectorAll("button")).find(
       (b) => b.textContent && b.textContent.includes("রিফ্রেশ")
     );
-    const toolbar = refreshBtn ? refreshBtn.parentElement : null;
-    if (!toolbar) return;
+    const scope = refreshBtn ? refreshBtn.parentElement : document;
+    if (!scope) return;
 
-    const allInputs = Array.from(toolbar.querySelectorAll('input[type="date"]'));
-    // Keep the LAST date input (the 3rd one in screenshot, which is working)
-    const keeperInput = allInputs[allInputs.length - 1];
-    if (!keeperInput) return;
+    const inputs = Array.from(scope.querySelectorAll('input[type="date"]'));
+    if (inputs.length <= 1) return;
 
-    // Find the direct child of toolbar that wraps the working calendar
-    let keeperChild = keeperInput;
-    while (keeperChild && keeperChild.parentElement !== toolbar) {
-      keeperChild = keeperChild.parentElement;
-    }
+    const keeperInput = inputs[inputs.length - 1];
+    const keeperBox =
+      keeperInput.closest('[id^="orders-cal"], [class*="orders-cal"], .date-filter, div') ||
+      keeperInput.parentElement;
 
-    // Remove any other direct child in toolbar that holds a date input OR an orphan "সব" button
-    Array.from(toolbar.children).forEach((child) => {
-      if (child === keeperChild) return;
+    inputs.forEach((inp) => {
+      if (inp === keeperInput) return;
+      const box =
+        inp.closest('[id^="orders-cal"], [class*="orders-cal"], .date-filter, div') ||
+        inp.parentElement;
 
-      const hasDate = child.querySelector('input[type="date"]') || child.matches('input[type="date"]');
-      const isOrphanAllBtn =
-        (child.tagName === "BUTTON" && child.textContent.trim() === "সব") ||
-        (child.querySelectorAll("button").length === 1 &&
-          child.textContent.trim() === "সব" &&
-          !child.querySelector("input"));
-
-      if (hasDate || isOrphanAllBtn) {
-        child.remove();
+      if (box && box !== scope && box !== keeperBox && !box.contains(keeperInput)) {
+        box.remove();
+      } else {
+        inp.remove();
       }
     });
   }
 
-  function runSafe() {
-    try {
-      keepOnlyWorkingCalendar();
-    } catch (e) {}
+  function schedulePrune() {
+    pruneToOneOrdersCalendar();
+    [200, 600, 1500].forEach((ms) => setTimeout(pruneToOneOrdersCalendar, ms));
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => setTimeout(runSafe, 250));
+    document.addEventListener("DOMContentLoaded", schedulePrune);
   } else {
-    setTimeout(runSafe, 250);
+    schedulePrune();
   }
-  window.addEventListener("load", () => {
-    setTimeout(runSafe, 500);
-    setTimeout(runSafe, 1500);
-  });
+  window.addEventListener("load", schedulePrune);
 })();
 </script>
 </body>
