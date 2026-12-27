@@ -1533,6 +1533,11 @@ body.owner-logged-in #owner-main-sections tbody {
     font-weight: 700;
     cursor: pointer;
 }
+#orders-cal-group ~ #orders-cal-group,
+#orders-cal-group ~ [id^="orders-cal-group"],
+#orders-cal-group ~ .orders-cal-group {
+  display: none !important;
+}
     </style>
 </head>
 <body>
@@ -6407,5 +6412,60 @@ function keepSingleOrdersCalendar() {
         <div id="device-orders-list"></div>
     </div>
 </div>
+<script>
+(function () {
+  window.AUTH_KEY = window.AUTH_KEY || "fish_shop_owner_unlocked";
+  var AUTH_KEY = window.AUTH_KEY;
+
+  function keepOnlyOneCalendar() {
+    const ordersSection = document.getElementById("order-table")?.closest("section, .card, .box, .owner-main-sections, div") || document.body;
+    const groups = Array.from(ordersSection.querySelectorAll('[id^="orders-cal-group"], .orders-cal-group'));
+    const inputs = Array.from(ordersSection.querySelectorAll('input[type="date"]'));
+
+    if (inputs.length <= 1) return;
+
+    const keeperInput =
+      ordersSection.querySelector('#orders-cal-group input[type="date"]') ||
+      inputs[0];
+    const keeperGroup =
+      keeperInput.closest('#orders-cal-group, [id^="orders-cal-group"], .orders-cal-group') ||
+      keeperInput.parentElement;
+
+    inputs.forEach((inp) => {
+      if (inp === keeperInput) return;
+      const box =
+        inp.closest('#orders-cal-group, [id^="orders-cal-group"], .orders-cal-group, [id^="orders-cal"], [class*="orders-cal"]') ||
+        inp.parentElement;
+      if (box && box !== keeperGroup && !box.contains(keeperInput)) {
+        box.remove();
+      } else {
+        inp.remove();
+      }
+    });
+
+    groups.forEach((g) => {
+      if (g !== keeperGroup && g.querySelector('input[type="date"]')) {
+        g.remove();
+      }
+    });
+  }
+
+  function runSafe() {
+    try {
+      keepOnlyOneCalendar();
+    } catch (e) {}
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(runSafe, 250));
+  } else {
+    setTimeout(runSafe, 250);
+  }
+  window.addEventListener("load", () => {
+    setTimeout(runSafe, 500);
+    setTimeout(runSafe, 1500);
+  });
+})();
+</script>
 </body>
 </html>
