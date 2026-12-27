@@ -6508,67 +6508,108 @@ function keepSingleOrdersCalendar() {
   const dateInput = document.getElementById("orders-date-calendar");
   const clearBtn = document.getElementById("orders-date-clear-btn");
   const emptyMsgEl = document.getElementById("orders-empty-date-msg");
-  const tableBodyEl = document.querySelector("#order-table tbody");
+  const tableBodyEl = document.getElementById("order-table");
 
-  function getOrdersArray() {
+  function getLocalTodayISO() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const d = String(now.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  function extractOrderDate(order) {
+    const raw = String(
+      order?.created_at || order?.createdAt || order?.time || order?.date || ""
+    ).trim();
+    const match = raw.match(/\d{4}-\d{2}-\d{2}/);
+    return match ? match[0] : "";
+  }
+
+  function getOrdersList() {
     if (Array.isArray(window.ordersCache)) return window.ordersCache;
     if (Array.isArray(window.allOrders)) return window.allOrders;
+    if (Array.isArray(window.ordersData)) return window.ordersData;
     return null;
   }
 
-  function filterByDate(selectedDate) {
-    const cleanDate = (selectedDate || "").trim();
-    const orders = getOrdersArray();
-
-    // Jodi local orders array pawa jay, tahole instant filter + empty message
-    if (orders) {
-      const filtered = !cleanDate
-        ? orders
-        : orders.filter((order) => {
-            const raw = String(order.created_at || order.time || order.date || "");
-            return raw.startsWith(cleanDate);
-          });
-
-      if (filtered.length === 0) {
-        if (tableBodyEl) tableBodyEl.innerHTML = "";
-        if (emptyMsgEl) {
-          emptyMsgEl.textContent = "এই তারিখে কোনো ডেটা নেই";
-          emptyMsgEl.style.display = "block";
-        }
-        return;
+  function renderFilteredOrders(mode, dateStr) {
+    const orders = getOrdersList();
+    if (!orders) {
+      if (typeof window.loadOrders === "function") {
+        window.loadOrders(mode === "all" ? "" : dateStr);
       }
-
-      if (emptyMsgEl) {
-        emptyMsgEl.textContent = "";
-        emptyMsgEl.style.display = "none";
-      }
-
-      if (typeof window.renderOrders === "function") {
-        window.renderOrders(filtered);
-        return;
-      }
+      return;
     }
 
-    // Fallback: existing app loader/filter function call
-    if (typeof window.filterOrdersTable === "function") {
-      window.filterOrdersTable(cleanDate);
-    } else if (typeof window.loadOrders === "function") {
-      window.loadOrders(cleanDate);
+    const list =
+      mode === "all" || !dateStr
+        ? [...orders]
+        : orders.filter((o) => extractOrderDate(o) === dateStr);
+
+    // Notun order upore, purono (old) order niche
+    list.sort((a, b) => {
+      const ta = Date.parse(a?.created_at || a?.time || a?.date || 0) || 0;
+      const tb = Date.parse(b?.created_at || b?.time || b?.date || 0) || 0;
+      return tb - ta;
+    });
+
+    if (list.length === 0) {
+      if (tableBodyEl) tableBodyEl.innerHTML = "";
+      if (emptyMsgEl) {
+        emptyMsgEl.textContent = "এই তারিখে কোনো ডেটা নেই";
+        emptyMsgEl.style.display = "block";
+      }
+      return;
+    }
+
+    if (emptyMsgEl) {
+      emptyMsgEl.textContent = "";
+      emptyMsgEl.style.display = "none";
+    }
+
+    if (typeof window.renderOrdersTable === "function") {
+      window.renderOrdersTable(list);
+    } else if (typeof window.renderOrders === "function") {
+      window.renderOrders(list);
     }
   }
 
+  function initTodayOrdersFilter() {
+    const today = getLocalTodayISO();
+    window.ordersFilterMode = "date";
+    window.selectedOrderDate = today;
+
+    if (dateInput && !dateInput.value) {
+      dateInput.value = today;
+    }
+
+    renderFilteredOrders("date", dateInput ? dateInput.value || today : today);
+  }
+
   if (dateInput) {
-    const onPick = () => filterByDate(dateInput.value || "");
-    dateInput.addEventListener("change", onPick);
-    dateInput.addEventListener("input", onPick);
+    const onChangeDate = () => {
+      const val = dateInput.value || "";
+      window.ordersFilterMode = val ? "date" : "all";
+      window.selectedOrderDate = val;
+      renderFilteredOrders(val ? "date" : "all", val);
+    };
+    dateInput.addEventListener("change", onChangeDate);
+    dateInput.addEventListener("input", onChangeDate);
   }
 
   if (clearBtn) {
     clearBtn.addEventListener("click", () => {
       if (dateInput) dateInput.value = "";
-      filterByDate("");
+      window.ordersFilterMode = "all";
+      window.selectedOrderDate = "";
+      renderFilteredOrders("all", "");
     });
   }
+
+  // Orders load/open howar por ajker date + old orders (sorted) apply korun
+  window.addEventListener("DOMContentLoaded", () => setTimeout(initTodayOrdersFilter, 250));
+  window.addEventListener("load", () => setTimeout(initTodayOrdersFilter, 600));
 })();
 </script>
 </body>
