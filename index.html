@@ -6510,7 +6510,7 @@ function keepSingleOrdersCalendar() {
   const emptyMsgEl = document.getElementById("orders-empty-date-msg");
   const tableBodyEl = document.getElementById("order-table");
 
-  let mode = "date"; // "date" = only selected/today date, "all" = include old orders
+  let mode = "date"; // "date" = default today's date, "all" = show all orders
   let isApplying = false;
 
   function todayISO() {
@@ -6521,27 +6521,19 @@ function keepSingleOrdersCalendar() {
     return `${y}-${m}-${d}`;
   }
 
-  function extractISO(rowTextOrOrder) {
-    const raw =
-      typeof rowTextOrOrder === "string"
-        ? rowTextOrOrder
-        : String(
-            rowTextOrOrder?.created_at ||
-              rowTextOrOrder?.createdAt ||
-              rowTextOrOrder?.time ||
-              rowTextOrOrder?.date ||
-              ""
-          );
-    const m = raw.match(/\d{4}-\d{2}-\d{2}/);
+  function extractISO(text) {
+    const m = String(text || "").match(/\d{4}-\d{2}-\d{2}/);
     return m ? m[0] : "";
   }
 
-  function ensureDefaultDate() {
+  function syncDateInput() {
     if (!dateInput) return todayISO();
-    if (mode === "date" && !dateInput.value) {
-      dateInput.value = todayISO();
+    const today = todayISO();
+    if (mode === "date" && dateInput.value !== today && !dateInput.dataset.userPicked) {
+      dateInput.value = today;
+      dateInput.setAttribute("value", today);
     }
-    return dateInput.value || todayISO();
+    return dateInput.value || today;
   }
 
   function applyDomFilter() {
@@ -6549,7 +6541,7 @@ function keepSingleOrdersCalendar() {
     isApplying = true;
 
     try {
-      const targetDate = ensureDefaultDate();
+      const targetDate = syncDateInput();
       const rows = Array.from(tableBodyEl.querySelectorAll("tr"));
 
       if (mode === "all") {
@@ -6585,28 +6577,18 @@ function keepSingleOrdersCalendar() {
     }
   }
 
-  function hookRenderer(fnName) {
-    const orig = window[fnName];
-    if (typeof orig !== "function" || orig.__ordersDateHooked) return;
-    const wrapped = function (...args) {
-      const res = orig.apply(this, args);
-      queueMicrotask(applyDomFilter);
-      setTimeout(applyDomFilter, 50);
-      return res;
-    };
-    wrapped.__ordersDateHooked = true;
-    window[fnName] = wrapped;
-  }
-
-  ensureDefaultDate();
-
   if (dateInput) {
-    const onChange = () => {
-      mode = dateInput.value ? "date" : "all";
+    dateInput.addEventListener("change", () => {
+      const val = dateInput.value || "";
+      if (val) {
+        dateInput.dataset.userPicked = "1";
+        mode = "date";
+      } else {
+        delete dateInput.dataset.userPicked;
+        mode = "all";
+      }
       applyDomFilter();
-    };
-    dateInput.addEventListener("change", onChange);
-    dateInput.addEventListener("input", onChange);
+    });
   }
 
   if (clearBtn) {
@@ -6614,7 +6596,11 @@ function keepSingleOrdersCalendar() {
       e.preventDefault();
       e.stopImmediatePropagation();
       mode = "all";
-      if (dateInput) dateInput.value = "";
+      if (dateInput) {
+        delete dateInput.dataset.userPicked;
+        dateInput.value = "";
+        dateInput.removeAttribute("value");
+      }
       applyDomFilter();
     });
   }
@@ -6626,11 +6612,9 @@ function keepSingleOrdersCalendar() {
     mo.observe(tableBodyEl, { childList: true, subtree: false });
   }
 
-  ["loadOrders", "renderOrders", "renderOrdersTable", "filterOrdersTable"].forEach(hookRenderer);
-  setTimeout(() => {
-    ["loadOrders", "renderOrders", "renderOrdersTable", "filterOrdersTable"].forEach(hookRenderer);
-    applyDomFilter();
-  }, 300);
+  // Orders view open ba refresh hole ajker date force sync korun
+  [0, 150, 500, 1200, 2500].forEach((ms) => setTimeout(applyDomFilter, ms));
+  document.addEventListener("click", () => setTimeout(applyDomFilter, 120));
 })();
 </script>
 </body>
