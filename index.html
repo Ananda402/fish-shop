@@ -1598,6 +1598,36 @@ body.owner-logged-in #owner-main-sections tbody {
     justify-content: center !important;
     white-space: nowrap !important;
 }
+/* Mobile Orders date input fix */
+#orders-date-filter-wrap,
+.order-date-filter-wrap {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
+#orders-date-calendar,
+.order-date-filter-input {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  min-height: 42px !important;
+  padding: 8px 12px !important;
+  border-radius: 10px !important;
+  background: #1e293b !important;
+  color: #f8fafc !important;
+  border: 1px solid #475569 !important;
+  color-scheme: dark !important;
+}
+
+#orders-date-calendar::-webkit-calendar-picker-indicator {
+  filter: invert(1) brightness(1.2) !important;
+  opacity: 0.9 !important;
+  cursor: pointer !important;
+}
     </style>
 </head>
 <body>
@@ -1722,9 +1752,10 @@ body.owner-logged-in #owner-main-sections tbody {
                 </thead>
                 <tbody id="order-table"></tbody>
             </table>
-        </div>
+    </div>
+            <div id="orders-empty-date-msg" style="display:none; padding:16px; text-align:center; color:#cbd5e1;"></div>
 
-        <div class="owner-subview" id="owner-settings-view">
+            <div class="owner-subview" id="owner-settings-view">
             <div class="settings-card">
                 <div class="settings-header">
                     <h3>⚙️ Owner Security Settings</h3>
@@ -6474,50 +6505,70 @@ function keepSingleOrdersCalendar() {
 </div>
 <script>
 (function () {
-    window.AUTH_KEY = window.AUTH_KEY || "fish_shop_owner_unlocked";
+  const dateInput = document.getElementById("orders-date-calendar");
+  const clearBtn = document.getElementById("orders-date-clear-btn");
+  const emptyMsgEl = document.getElementById("orders-empty-date-msg");
+  const tableBodyEl = document.querySelector("#order-table tbody");
 
-    function removeDuplicateOrdersCalendars() {
-        const keepWrap = document.getElementById("orders-date-filter-wrap");
-        const dock = document.getElementById("orders-cal-dock");
-        if (dock) dock.remove();
+  function getOrdersArray() {
+    if (Array.isArray(window.ordersCache)) return window.ordersCache;
+    if (Array.isArray(window.allOrders)) return window.allOrders;
+    return null;
+  }
 
-        document.querySelectorAll(".orders-cal-dock").forEach((el) => el.remove());
+  function filterByDate(selectedDate) {
+    const cleanDate = (selectedDate || "").trim();
+    const orders = getOrdersArray();
 
-        const toolbar = keepWrap ? keepWrap.parentElement : null;
-        if (!toolbar) return;
+    // Jodi local orders array pawa jay, tahole instant filter + empty message
+    if (orders) {
+      const filtered = !cleanDate
+        ? orders
+        : orders.filter((order) => {
+            const raw = String(order.created_at || order.time || order.date || "");
+            return raw.startsWith(cleanDate);
+          });
 
-        const dateInputs = Array.from(toolbar.querySelectorAll('input[type="date"]'));
-        const keeperInput =
-            (keepWrap && keepWrap.querySelector('input[type="date"]')) ||
-            dateInputs[0];
+      if (filtered.length === 0) {
+        if (tableBodyEl) tableBodyEl.innerHTML = "";
+        if (emptyMsgEl) {
+          emptyMsgEl.textContent = "এই তারিখে কোনো ডেটা নেই";
+          emptyMsgEl.style.display = "block";
+        }
+        return;
+      }
 
-        dateInputs.forEach((inp) => {
-            if (inp === keeperInput) return;
-            const box = inp.closest("div");
-            if (box && box !== toolbar && box !== keepWrap) {
-                box.remove();
-            } else {
-                inp.remove();
-            }
-        });
+      if (emptyMsgEl) {
+        emptyMsgEl.textContent = "";
+        emptyMsgEl.style.display = "none";
+      }
 
-        Array.from(toolbar.children).forEach((child) => {
-            if (child === keepWrap) return;
-            const txt = (child.textContent || "").trim();
-            if (!child.querySelector('input[type="date"]') && txt === "সব") {
-                child.remove();
-            }
-        });
+      if (typeof window.renderOrders === "function") {
+        window.renderOrders(filtered);
+        return;
+      }
     }
 
-    function runOnce() {
-        try {
-            removeDuplicateOrdersCalendars();
-        } catch (e) {}
+    // Fallback: existing app loader/filter function call
+    if (typeof window.filterOrdersTable === "function") {
+      window.filterOrdersTable(cleanDate);
+    } else if (typeof window.loadOrders === "function") {
+      window.loadOrders(cleanDate);
     }
+  }
 
-    [150, 500, 1200].forEach((ms) => setTimeout(runOnce, ms));
-    window.addEventListener("load", () => setTimeout(runOnce, 400));
+  if (dateInput) {
+    const onPick = () => filterByDate(dateInput.value || "");
+    dateInput.addEventListener("change", onPick);
+    dateInput.addEventListener("input", onPick);
+  }
+
+  if (clearBtn) {
+    clearBtn.addEventListener("click", () => {
+      if (dateInput) dateInput.value = "";
+      filterByDate("");
+    });
+  }
 })();
 </script>
 </body>
