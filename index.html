@@ -1551,7 +1551,53 @@ body.owner-logged-in #owner-main-sections tbody {
 #orders-date-filter-wrap ~ [id*="orders-cal"] {
     display: none !important;
 }
+/* Fix single remaining Orders date-filter control */
+#orders-date-filter-wrap,
+.order-date-filter-wrap {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    padding: 4px 8px !important;
+    border-radius: 12px !important;
+    background: rgba(15, 23, 42, 0.72) !important;
+    border: 1px solid rgba(148, 163, 184, 0.25) !important;
+    vertical-align: middle !important;
+}
 
+#orders-date-calendar,
+.order-date-filter-input {
+    width: auto !important;
+    min-width: 156px !important;
+    min-height: 38px !important;
+    padding: 6px 10px !important;
+    border-radius: 8px !important;
+    font-size: 14px !important;
+    line-height: 1.2 !important;
+    color: #f8fafc !important;
+    background: #1e293b !important;
+    border: 1px solid #475569 !important;
+    color-scheme: dark !important;
+}
+
+#orders-date-calendar::-webkit-calendar-picker-indicator {
+    filter: invert(1) brightness(1.2) !important;
+    opacity: 0.9 !important;
+    cursor: pointer !important;
+}
+
+#orders-date-clear-btn,
+.order-date-filter-wrap button {
+    min-height: 38px !important;
+    padding: 6px 14px !important;
+    border-radius: 8px !important;
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    white-space: nowrap !important;
+}
     </style>
 </head>
 <body>
