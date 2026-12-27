@@ -6510,7 +6510,10 @@ function keepSingleOrdersCalendar() {
   const emptyMsgEl = document.getElementById("orders-empty-date-msg");
   const tableBodyEl = document.getElementById("order-table");
 
-  function getLocalTodayISO() {
+  let mode = "date"; // "date" = only selected/today date, "all" = include old orders
+  let isApplying = false;
+
+  function todayISO() {
     const now = new Date();
     const y = now.getFullYear();
     const m = String(now.getMonth() + 1).padStart(2, "0");
@@ -6518,98 +6521,116 @@ function keepSingleOrdersCalendar() {
     return `${y}-${m}-${d}`;
   }
 
-  function extractOrderDate(order) {
-    const raw = String(
-      order?.created_at || order?.createdAt || order?.time || order?.date || ""
-    ).trim();
-    const match = raw.match(/\d{4}-\d{2}-\d{2}/);
-    return match ? match[0] : "";
+  function extractISO(rowTextOrOrder) {
+    const raw =
+      typeof rowTextOrOrder === "string"
+        ? rowTextOrOrder
+        : String(
+            rowTextOrOrder?.created_at ||
+              rowTextOrOrder?.createdAt ||
+              rowTextOrOrder?.time ||
+              rowTextOrOrder?.date ||
+              ""
+          );
+    const m = raw.match(/\d{4}-\d{2}-\d{2}/);
+    return m ? m[0] : "";
   }
 
-  function getOrdersList() {
-    if (Array.isArray(window.ordersCache)) return window.ordersCache;
-    if (Array.isArray(window.allOrders)) return window.allOrders;
-    if (Array.isArray(window.ordersData)) return window.ordersData;
-    return null;
-  }
-
-  function renderFilteredOrders(mode, dateStr) {
-    const orders = getOrdersList();
-    if (!orders) {
-      if (typeof window.loadOrders === "function") {
-        window.loadOrders(mode === "all" ? "" : dateStr);
-      }
-      return;
+  function ensureDefaultDate() {
+    if (!dateInput) return todayISO();
+    if (mode === "date" && !dateInput.value) {
+      dateInput.value = todayISO();
     }
+    return dateInput.value || todayISO();
+  }
 
-    const list =
-      mode === "all" || !dateStr
-        ? [...orders]
-        : orders.filter((o) => extractOrderDate(o) === dateStr);
+  function applyDomFilter() {
+    if (isApplying || !tableBodyEl) return;
+    isApplying = true;
 
-    // Notun order upore, purono (old) order niche
-    list.sort((a, b) => {
-      const ta = Date.parse(a?.created_at || a?.time || a?.date || 0) || 0;
-      const tb = Date.parse(b?.created_at || b?.time || b?.date || 0) || 0;
-      return tb - ta;
-    });
+    try {
+      const targetDate = ensureDefaultDate();
+      const rows = Array.from(tableBodyEl.querySelectorAll("tr"));
 
-    if (list.length === 0) {
-      if (tableBodyEl) tableBodyEl.innerHTML = "";
+      if (mode === "all") {
+        rows.forEach((tr) => {
+          tr.style.display = "";
+        });
+        if (emptyMsgEl) {
+          emptyMsgEl.textContent = "";
+          emptyMsgEl.style.display = "none";
+        }
+        return;
+      }
+
+      let visibleCount = 0;
+      rows.forEach((tr) => {
+        const rowDate = extractISO(tr.textContent || "");
+        const match = rowDate === targetDate;
+        tr.style.display = match ? "" : "none";
+        if (match) visibleCount++;
+      });
+
       if (emptyMsgEl) {
-        emptyMsgEl.textContent = "এই তারিখে কোনো ডেটা নেই";
-        emptyMsgEl.style.display = "block";
+        if (visibleCount === 0) {
+          emptyMsgEl.textContent = "এই তারিখে কোনো ডেটা নেই";
+          emptyMsgEl.style.display = "block";
+        } else {
+          emptyMsgEl.textContent = "";
+          emptyMsgEl.style.display = "none";
+        }
       }
-      return;
-    }
-
-    if (emptyMsgEl) {
-      emptyMsgEl.textContent = "";
-      emptyMsgEl.style.display = "none";
-    }
-
-    if (typeof window.renderOrdersTable === "function") {
-      window.renderOrdersTable(list);
-    } else if (typeof window.renderOrders === "function") {
-      window.renderOrders(list);
+    } finally {
+      isApplying = false;
     }
   }
 
-  function initTodayOrdersFilter() {
-    const today = getLocalTodayISO();
-    window.ordersFilterMode = "date";
-    window.selectedOrderDate = today;
-
-    if (dateInput && !dateInput.value) {
-      dateInput.value = today;
-    }
-
-    renderFilteredOrders("date", dateInput ? dateInput.value || today : today);
+  function hookRenderer(fnName) {
+    const orig = window[fnName];
+    if (typeof orig !== "function" || orig.__ordersDateHooked) return;
+    const wrapped = function (...args) {
+      const res = orig.apply(this, args);
+      queueMicrotask(applyDomFilter);
+      setTimeout(applyDomFilter, 50);
+      return res;
+    };
+    wrapped.__ordersDateHooked = true;
+    window[fnName] = wrapped;
   }
+
+  ensureDefaultDate();
 
   if (dateInput) {
-    const onChangeDate = () => {
-      const val = dateInput.value || "";
-      window.ordersFilterMode = val ? "date" : "all";
-      window.selectedOrderDate = val;
-      renderFilteredOrders(val ? "date" : "all", val);
+    const onChange = () => {
+      mode = dateInput.value ? "date" : "all";
+      applyDomFilter();
     };
-    dateInput.addEventListener("change", onChangeDate);
-    dateInput.addEventListener("input", onChangeDate);
+    dateInput.addEventListener("change", onChange);
+    dateInput.addEventListener("input", onChange);
   }
 
   if (clearBtn) {
-    clearBtn.addEventListener("click", () => {
+    clearBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      mode = "all";
       if (dateInput) dateInput.value = "";
-      window.ordersFilterMode = "all";
-      window.selectedOrderDate = "";
-      renderFilteredOrders("all", "");
+      applyDomFilter();
     });
   }
 
-  // Orders load/open howar por ajker date + old orders (sorted) apply korun
-  window.addEventListener("DOMContentLoaded", () => setTimeout(initTodayOrdersFilter, 250));
-  window.addEventListener("load", () => setTimeout(initTodayOrdersFilter, 600));
+  if (tableBodyEl) {
+    const mo = new MutationObserver(() => {
+      if (!isApplying) applyDomFilter();
+    });
+    mo.observe(tableBodyEl, { childList: true, subtree: false });
+  }
+
+  ["loadOrders", "renderOrders", "renderOrdersTable", "filterOrdersTable"].forEach(hookRenderer);
+  setTimeout(() => {
+    ["loadOrders", "renderOrders", "renderOrdersTable", "filterOrdersTable"].forEach(hookRenderer);
+    applyDomFilter();
+  }, 300);
 })();
 </script>
 </body>
